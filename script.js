@@ -4,6 +4,7 @@ const temperatureDisplay = document.getElementById("temperature");
 const meterFill = document.getElementById("meterFill");
 const signalText = document.getElementById("signalText");
 const foundCount = document.getElementById("foundCount");
+const scoreDisplay = document.getElementById("scoreCount");
 const sourceList = document.getElementById("sourceList");
 const sceneMessage = document.getElementById("sceneMessage");
 const winMessage = document.getElementById("winMessage");
@@ -24,6 +25,7 @@ const keys = new Set();
 const sensorRange = 265;
 const sensorHalfAngle = Math.PI / 5;
 const sensorTurnSpeed = 5.5;
+const pointsPerDiscovery = 100;
 
 const sources = [
   { x: 175, y: 365, radius: 25, name: "Old lantern", found: false },
@@ -45,6 +47,7 @@ let signal = null;
 let lastFrame = 0;
 let aimMode = "mouse";
 let collisionWarningTimer = 0;
+let score = 0;
 
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
@@ -998,11 +1001,13 @@ function updateFoundDisplay() {
 }
 
 function collectSignal() {
-  if (!signal) {
+  if (!signal || signal.found) {
     sceneMessage.textContent = "No warm object in the beam yet. Try turning your sensor.";
     return;
   }
   signal.found = true;
+  score += pointsPerDiscovery;
+  scoreDisplay.textContent = String(score);
   const foundName = signal.name;
   updateFoundDisplay();
   scanForWarmth();
@@ -1123,6 +1128,8 @@ if ("ResizeObserver" in window) {
 
 document.getElementById("restartButton").addEventListener("click", () => {
   sources.forEach((source) => { source.found = false; });
+  score = 0;
+  scoreDisplay.textContent = String(score);
   player.x = 480;
   player.y = 515;
   player.velocityX = 0;

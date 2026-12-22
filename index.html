@@ -56,10 +56,17 @@
           Clock collision! Jump or steer around the moving clocks.
         </p>
 
-        <section class="found-card" aria-label="Score: warmth found">
+        <section class="found-card" aria-label="Score and warmth found">
           <div class="found-count">
-            <span class="found-label">WARMTH FOUND</span>
-            <strong><output id="foundCount">0</output><span class="count-divider"> / </span><span id="totalCount">7</span></strong>
+            <div class="score-stat">
+              <span class="found-label">WARMTH FOUND</span>
+              <strong><output id="foundCount">0</output><span class="count-divider"> / </span><span id="totalCount">7</span></strong>
+            </div>
+            <div class="score-stat score-total">
+              <span class="found-label">SCORE</span>
+              <strong><output id="scoreCount" aria-live="polite">0</output><span class="score-unit"> PTS</span></strong>
+              <span class="score-rate">+100 per discovery</span>
+            </div>
           </div>
           <div id="sourceList" class="source-list" aria-live="polite">
             <span class="source-slot">?</span>

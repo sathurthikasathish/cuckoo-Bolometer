@@ -330,6 +330,27 @@ h2 {
   font: inherit;
 }
 
+.score-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.score-total {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.score-unit {
+  color: #b7a487;
+  font-size: 10px;
+}
+
+.score-rate {
+  color: #95836b;
+  font: 8px Consolas, monospace;
+}
+
 .count-divider {
   color: #7e6a51;
 }
