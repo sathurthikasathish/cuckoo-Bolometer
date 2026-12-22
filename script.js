@@ -2,9 +2,11 @@ const canvas = document.getElementById("gameCanvas");
 const context = canvas.getContext("2d");
 const startScreen = document.getElementById("startScreen");
 const gameOverScreen = document.getElementById("gameOverScreen");
+const levelEndScreen = document.getElementById("levelEndScreen");
 const gameShell = document.querySelector(".game-shell");
 const playButton = document.getElementById("playButton");
 const gameOverRestartButton = document.getElementById("gameOverRestartButton");
+const levelEndButton = document.getElementById("levelEndButton");
 const temperatureDisplay = document.getElementById("temperature");
 const meterFill = document.getElementById("meterFill");
 const signalText = document.getElementById("signalText");
@@ -16,7 +18,17 @@ const winMessage = document.getElementById("winMessage");
 const obstacleWarning = document.getElementById("obstacleWarning");
 const finalScore = document.getElementById("finalScore");
 const finalFound = document.getElementById("finalFound");
+const finalTotal = document.getElementById("finalTotal");
 const gameOverCopy = document.getElementById("gameOverCopy");
+const totalCount = document.getElementById("totalCount");
+const levelLabel = document.getElementById("levelLabel");
+const levelEndEyebrow = document.getElementById("levelEndEyebrow");
+const levelEndTitle = document.getElementById("levelEndTitle");
+const levelEndMessage = document.getElementById("levelEndMessage");
+const levelEndScore = document.getElementById("levelEndScore");
+const levelEndMetricLabel = document.getElementById("levelEndMetricLabel");
+const levelEndMetric = document.getElementById("levelEndMetric");
+const levelEndFootnote = document.getElementById("levelEndFootnote");
 
 const room = { width: canvas.width, height: canvas.height };
 const player = {
@@ -36,19 +48,27 @@ const sensorTurnSpeed = 5.5;
 const pointsPerDiscovery = 100;
 const collisionLimit = 3;
 
-const sources = [
-  { x: 175, y: 365, radius: 25, name: "Old lantern", found: false },
-  { x: 760, y: 182, radius: 22, name: "Cuckoo clock", found: false },
-  { x: 430, y: 205, radius: 24, name: "Tea kettle", found: false },
-  { x: 825, y: 475, radius: 21, name: "Warm mug", found: false },
-  { x: 318, y: 365, radius: 22, name: "Brass hand-warmer", found: false },
-  { x: 615, y: 342, radius: 24, name: "Coal brazier", found: false },
-  { x: 550, y: 445, radius: 20, name: "Pocket watch", found: false }
+const sourceCatalog = {
+  lantern: { x: 175, y: 365, radius: 25, name: "Old lantern" },
+  cuckooClock: { x: 760, y: 182, radius: 22, name: "Cuckoo clock" },
+  teaKettle: { x: 430, y: 205, radius: 24, name: "Tea kettle" },
+  warmMug: { x: 825, y: 475, radius: 21, name: "Warm mug" },
+  handWarmer: { x: 318, y: 365, radius: 22, name: "Brass hand-warmer" },
+  brazier: { x: 615, y: 342, radius: 24, name: "Coal brazier" },
+  pocketWatch: { x: 550, y: 445, radius: 20, name: "Pocket watch" }
+};
+
+const levels = [
+  { name: "Level 1", sourceIds: ["lantern", "teaKettle"], clockSpeed: 0.7 },
+  { name: "Level 2", sourceIds: ["cuckooClock", "warmMug"], clockSpeed: 1 },
+  { name: "Level 3", sourceIds: ["handWarmer", "brazier", "pocketWatch"], clockSpeed: 1.3 }
 ];
+let currentLevelIndex = 0;
+let sources = levels[0].sourceIds.map((id) => ({ ...sourceCatalog[id], found: false }));
 
 const clockObstacles = [
-  { baseX: 260, x: 260, y: 290, travel: 105, speed: 0.82, initialPhase: 0, phase: 0, radius: 22 },
-  { baseX: 700, x: 700, y: 290, travel: 120, speed: 0.64, initialPhase: Math.PI, phase: Math.PI, radius: 22 }
+  { baseX: 260, x: 260, y: 290, baseTravel: 105, travel: 105, baseSpeed: 0.82, speed: 0.82, initialPhase: 0, phase: 0, radius: 22 },
+  { baseX: 700, x: 700, y: 290, baseTravel: 120, travel: 120, baseSpeed: 0.64, speed: 0.64, initialPhase: Math.PI, phase: Math.PI, radius: 22 }
 ];
 
 const clockContacts = new Set();
@@ -1009,6 +1029,7 @@ function draw() {
 function updateFoundDisplay() {
   const foundSources = sources.filter((source) => source.found);
   foundCount.textContent = String(foundSources.length);
+  totalCount.textContent = String(sources.length);
   sourceList.innerHTML = sources.map((source) => (
     `<span class="source-slot${source.found ? " found" : ""}"${source.found ? ` title="${source.name}" aria-label="${source.name} found"` : ' aria-label="Not found"'}>${source.found ? "✦" : "?"}</span>`
   )).join("");
@@ -1017,6 +1038,79 @@ function updateFoundDisplay() {
     winMessage.hidden = false;
     sceneMessage.textContent = "You found every warm secret tucked away in the attic!";
   }
+}
+
+function beginLevel(levelIndex) {
+  currentLevelIndex = levelIndex;
+  const level = levels[currentLevelIndex];
+  sources = level.sourceIds.map((id) => ({ ...sourceCatalog[id], found: false }));
+  levelLabel.textContent = `${level.name} · Find the hidden heat`;
+
+  clockObstacles.forEach((clock) => {
+    clock.speed = clock.baseSpeed * level.clockSpeed;
+    clock.travel = clock.baseTravel * level.clockSpeed;
+    clock.phase = clock.initialPhase;
+    clock.x = clock.baseX + Math.sin(clock.phase) * clock.travel;
+  });
+  clockContacts.clear();
+  collisionCount = 0;
+  collisionWarningTimer = 0;
+  obstacleWarning.hidden = true;
+  obstacleWarning.textContent = "Clock collision! Jump or steer around the moving clocks.";
+
+  player.x = 480;
+  player.y = 515;
+  player.velocityX = 0;
+  player.velocityY = 0;
+  player.jumpHeight = 0;
+  player.jumpVelocity = 0;
+  player.angle = -Math.PI / 2;
+  pointer = { x: player.x, y: player.y - 100 };
+  aimMode = "mouse";
+  keys.clear();
+
+  winMessage.hidden = true;
+  startScreen.hidden = true;
+  gameOverScreen.hidden = true;
+  levelEndScreen.hidden = true;
+  gameShell.inert = false;
+  gameStarted = true;
+  sceneMessage.textContent = `${level.name}: Sweep the room for hidden warmth.`;
+  updateFoundDisplay();
+  scanForWarmth();
+  draw();
+  canvas.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
+function finishLevel() {
+  const isFinalLevel = currentLevelIndex === levels.length - 1;
+  gameStarted = false;
+  keys.clear();
+  collisionWarningTimer = 0;
+  obstacleWarning.hidden = true;
+  gameShell.inert = true;
+
+  levelEndEyebrow.textContent = isFinalLevel ? "FINAL VICTORY" : `${levels[currentLevelIndex].name.toUpperCase()} COMPLETE`;
+  levelEndTitle.textContent = isFinalLevel ? "All warmth found!" : `${levels[currentLevelIndex].name} Complete!`;
+  levelEndMessage.textContent = isFinalLevel
+    ? "You've warmed every corner of the clockmaker's attic."
+    : `${levels[currentLevelIndex + 1].name} brings faster clocks and new hidden objects.`;
+  levelEndScore.textContent = String(score);
+  levelEndMetricLabel.textContent = isFinalLevel ? "LEVELS COMPLETED" : "HEAT SOURCES FOUND";
+  levelEndMetric.textContent = isFinalLevel
+    ? `${levels.length} / ${levels.length}`
+    : `${sources.length} / ${sources.length}`;
+  levelEndButton.textContent = isFinalLevel ? "Play Again" : `Continue to ${levels[currentLevelIndex + 1].name}`;
+  levelEndFootnote.textContent = isFinalLevel
+    ? "Thank you for exploring the attic."
+    : "Your score carries forward. Watch out for the clocks!";
+
+  gameOverScreen.hidden = true;
+  levelEndScreen.hidden = false;
+  draw();
+  levelEndButton.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
 }
 
 function collectSignal() {
@@ -1030,10 +1124,12 @@ function collectSignal() {
   const foundName = signal.name;
   updateFoundDisplay();
   scanForWarmth();
-  if (foundCount.textContent !== String(sources.length)) {
+  if (sources.every((source) => source.found)) {
+    finishLevel();
+  } else {
     sceneMessage.textContent = `You found the ${foundName}! Keep searching the attic.`;
+    draw();
   }
-  draw();
 }
 
 function finishGame() {
@@ -1042,48 +1138,20 @@ function finishGame() {
   obstacleWarning.hidden = true;
   finalScore.textContent = String(score);
   finalFound.textContent = String(sources.filter((source) => source.found).length);
+  finalTotal.textContent = String(sources.length);
   gameOverCopy.textContent = `The moving clocks caught up with you after ${collisionLimit} collisions.`;
   gameShell.inert = true;
   gameOverScreen.hidden = false;
+  levelEndScreen.hidden = true;
   draw();
   gameOverRestartButton.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
 
 function restartGame() {
-  sources.forEach((source) => { source.found = false; });
   score = 0;
   scoreDisplay.textContent = String(score);
-  collisionCount = 0;
-  clockContacts.clear();
-  clockObstacles.forEach((clock) => {
-    clock.phase = clock.initialPhase;
-    clock.x = clock.baseX + Math.sin(clock.phase) * clock.travel;
-  });
-  player.x = 480;
-  player.y = 515;
-  player.velocityX = 0;
-  player.velocityY = 0;
-  player.jumpHeight = 0;
-  player.jumpVelocity = 0;
-  player.angle = -Math.PI / 2;
-  collisionWarningTimer = 0;
-  obstacleWarning.hidden = true;
-  obstacleWarning.textContent = "Clock collision! Jump or steer around the moving clocks.";
-  pointer = { x: player.x, y: player.y - 100 };
-  aimMode = "mouse";
-  keys.clear();
-  winMessage.hidden = true;
-  startScreen.hidden = true;
-  gameOverScreen.hidden = true;
-  gameShell.inert = false;
-  gameStarted = true;
-  sceneMessage.textContent = "The attic is quiet. Sweep the room for warmth.";
-  updateFoundDisplay();
-  scanForWarmth();
-  draw();
-  canvas.focus({ preventScroll: true });
-  window.scrollTo(0, 0);
+  beginLevel(0);
 }
 
 function update(deltaTime) {
@@ -1207,14 +1275,13 @@ if ("ResizeObserver" in window) {
   resizeObserver.observe(canvas.parentElement);
 }
 
-playButton.addEventListener("click", () => {
-  gameStarted = true;
-  startScreen.hidden = true;
-  gameShell.inert = false;
-  scanForWarmth();
-  draw();
-  canvas.focus({ preventScroll: true });
-  window.scrollTo(0, 0);
+playButton.addEventListener("click", () => beginLevel(0));
+levelEndButton.addEventListener("click", () => {
+  if (currentLevelIndex === levels.length - 1) {
+    restartGame();
+  } else {
+    beginLevel(currentLevelIndex + 1);
+  }
 });
 
 document.getElementById("restartButton").addEventListener("click", restartGame);

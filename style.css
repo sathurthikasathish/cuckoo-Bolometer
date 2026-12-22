@@ -214,6 +214,23 @@ body {
   box-shadow: 0 0 24px #da754735, inset 0 0 12px #f4a87524;
 }
 
+.level-end-card {
+  border-color: #a17c49;
+  background:
+    radial-gradient(ellipse at 50% 0%, #a4783a30, transparent 56%),
+    linear-gradient(150deg, #302719, #1d1712 78%);
+}
+
+.level-end-card .start-emblem {
+  border-color: #d3a85e;
+  color: #ffe2a0;
+  box-shadow: 0 0 24px #e0ad5d4a, inset 0 0 12px #f4c97530;
+}
+
+.level-end-card .game-over-title {
+  color: #ffdfa0;
+}
+
 .game-over-title {
   margin: 0 0 10px;
   color: #f5dfc2;
