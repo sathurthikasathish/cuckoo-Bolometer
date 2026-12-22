@@ -22,6 +22,7 @@ const player = {
 const keys = new Set();
 const sensorRange = 265;
 const sensorHalfAngle = Math.PI / 5;
+const sensorTurnSpeed = 5.5;
 
 const sources = [
   { x: 175, y: 365, radius: 25, name: "Old lantern", found: false },
@@ -33,6 +34,7 @@ const sources = [
 let pointer = { x: player.x, y: player.y - 100 };
 let signal = null;
 let lastFrame = 0;
+let aimMode = "mouse";
 
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
@@ -68,6 +70,13 @@ function angleDifference(first, second) {
   while (difference > Math.PI) difference -= Math.PI * 2;
   while (difference < -Math.PI) difference += Math.PI * 2;
   return Math.abs(difference);
+}
+
+function rotateToward(currentAngle, targetAngle, maxStep) {
+  let difference = targetAngle - currentAngle;
+  while (difference > Math.PI) difference -= Math.PI * 2;
+  while (difference < -Math.PI) difference += Math.PI * 2;
+  return currentAngle + Math.max(-maxStep, Math.min(maxStep, difference));
 }
 
 function scanForWarmth() {
@@ -814,7 +823,17 @@ function update(deltaTime) {
   }
 
   const sensorY = player.y - player.jumpHeight;
-  player.angle = Math.atan2(pointer.y - sensorY, pointer.x - player.x);
+  if (aimMode === "keyboard") {
+    const aimX = Number(keys.has("l")) - Number(keys.has("j"));
+    const aimY = Number(keys.has("k")) - Number(keys.has("i"));
+    if (aimX !== 0 || aimY !== 0) {
+      const targetAngle = Math.atan2(aimY, aimX);
+      player.angle = rotateToward(player.angle, targetAngle, sensorTurnSpeed * deltaTime);
+    }
+  } else {
+    const targetAngle = Math.atan2(pointer.y - sensorY, pointer.x - player.x);
+    player.angle = rotateToward(player.angle, targetAngle, sensorTurnSpeed * deltaTime);
+  }
   scanForWarmth();
   draw();
 }
@@ -828,10 +847,12 @@ function gameLoop(timestamp) {
 
 canvas.addEventListener("pointermove", (event) => {
   pointer = getCanvasPoint(event);
+  aimMode = "mouse";
 });
 
 canvas.addEventListener("pointerdown", (event) => {
   pointer = getCanvasPoint(event);
+  aimMode = "mouse";
   player.angle = Math.atan2(pointer.y - (player.y - player.jumpHeight), pointer.x - player.x);
   scanForWarmth();
   collectSignal();
@@ -844,6 +865,9 @@ window.addEventListener("keydown", (event) => {
   }
   if (key === " " && !event.repeat && player.jumpHeight === 0 && player.jumpVelocity === 0) {
     player.jumpVelocity = 390;
+  }
+  if (["i", "j", "k", "l"].includes(key)) {
+    aimMode = "keyboard";
   }
   keys.add(key);
 });
@@ -870,6 +894,7 @@ document.getElementById("restartButton").addEventListener("click", () => {
   player.jumpHeight = 0;
   player.jumpVelocity = 0;
   pointer = { x: player.x, y: player.y - 100 };
+  aimMode = "mouse";
   winMessage.hidden = true;
   updateFoundDisplay();
   scanForWarmth();
