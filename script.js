@@ -27,10 +27,18 @@ let lastFrame = 0;
 
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
+  if (bounds.width === 0 || bounds.height === 0) return;
+
   const pixelRatio = window.devicePixelRatio || 1;
-  canvas.width = Math.round(bounds.width * pixelRatio);
-  canvas.height = Math.round(bounds.width * (room.height / room.width) * pixelRatio);
-  context.setTransform(canvas.width / room.width, 0, 0, canvas.height / room.height, 0, 0);
+  const pixelWidth = Math.round(bounds.width * pixelRatio);
+  const pixelHeight = Math.round(bounds.height * pixelRatio);
+
+  if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+    canvas.width = pixelWidth;
+    canvas.height = pixelHeight;
+  }
+
+  context.setTransform(pixelWidth / room.width, 0, 0, pixelHeight / room.height, 0, 0);
   draw();
 }
 
@@ -38,7 +46,7 @@ function getCanvasPoint(event) {
   const bounds = canvas.getBoundingClientRect();
   return {
     x: (event.clientX - bounds.left) * room.width / bounds.width,
-    y: (event.clientY - bounds.top) * room.height / bounds.width
+    y: (event.clientY - bounds.top) * room.height / bounds.height
   };
 }
 
@@ -671,6 +679,11 @@ window.addEventListener("keyup", (event) => {
 
 window.addEventListener("blur", () => keys.clear());
 window.addEventListener("resize", resizeCanvas);
+
+if ("ResizeObserver" in window) {
+  const resizeObserver = new ResizeObserver(resizeCanvas);
+  resizeObserver.observe(canvas.parentElement);
+}
 
 document.getElementById("restartButton").addEventListener("click", () => {
   sources.forEach((source) => { source.found = false; });
