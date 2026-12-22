@@ -560,34 +560,157 @@ function drawSensorBeam() {
 }
 
 function drawPlayer() {
+  context.fillStyle = "rgba(0, 0, 0, 0.3)";
+  context.beginPath();
+  context.ellipse(player.x, player.y + 18, 19, 7, 0, 0, Math.PI * 2);
+  context.fill();
+
   context.save();
   context.translate(player.x, player.y);
   context.rotate(player.angle);
-  context.fillStyle = "#29221b";
-  context.strokeStyle = "#e3bd7a";
+  context.fillStyle = "#49301d";
+  context.strokeStyle = "#241911";
   context.lineWidth = 2;
   context.beginPath();
-  context.arc(0, 0, 14, 0, Math.PI * 2);
+  context.moveTo(5, -4);
+  context.lineTo(18, -4);
+  context.quadraticCurveTo(21, -4, 21, 0);
+  context.quadraticCurveTo(21, 4, 18, 4);
+  context.lineTo(5, 4);
+  context.closePath();
   context.fill();
   context.stroke();
-  context.fillStyle = "#dfbd82";
+  context.fillStyle = "#ba8746";
+  context.fillRect(9, -2, 8, 4);
+  context.fillStyle = "#ffe0a0";
+  context.shadowColor = "rgba(255, 205, 119, 0.95)";
+  context.shadowBlur = 14;
   context.beginPath();
-  context.arc(0, -2, 9, 0, Math.PI * 2);
-  context.fill();
-  context.fillStyle = "#6b5336";
-  context.fillRect(5, -4, 17, 8);
-  context.fillStyle = "#ffd991";
-  context.shadowColor = "rgba(255, 205, 119, 0.9)";
-  context.shadowBlur = 12;
-  context.beginPath();
-  context.arc(22, 0, 5, 0, Math.PI * 2);
+  context.arc(22, 0, 4, 0, Math.PI * 2);
   context.fill();
   context.shadowBlur = 0;
   context.restore();
-  context.fillStyle = "rgba(0, 0, 0, 0.22)";
+
+  context.save();
+  context.translate(player.x, player.y);
+
+  context.fillStyle = "#3b281c";
   context.beginPath();
-  context.ellipse(player.x, player.y + 17, 19, 7, 0, 0, Math.PI * 2);
+  context.ellipse(-6, 14, 5.5, 3.5, -0.15, 0, Math.PI * 2);
+  context.ellipse(6, 14, 5.5, 3.5, 0.15, 0, Math.PI * 2);
   context.fill();
+  context.strokeStyle = "#d5a96c";
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.ellipse(-6, 14, 5.5, 3.5, -0.15, 0, Math.PI * 2);
+  context.ellipse(6, 14, 5.5, 3.5, 0.15, 0, Math.PI * 2);
+  context.stroke();
+
+  context.fillStyle = "#294e54";
+  context.strokeStyle = "#172f35";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.ellipse(0, 6, 10.5, 12, 0, 0, Math.PI * 2);
+  context.fill();
+  context.stroke();
+
+  context.fillStyle = "#497a77";
+  context.beginPath();
+  context.moveTo(-2, -4);
+  context.lineTo(2, -4);
+  context.lineTo(5, 13);
+  context.lineTo(-5, 13);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = "#b87545";
+  context.beginPath();
+  context.ellipse(-10, 5, 4, 6, -0.45, 0, Math.PI * 2);
+  context.ellipse(10, 5, 4, 6, 0.45, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#e4bd83";
+  context.beginPath();
+  context.arc(-12, 9, 3, 0, Math.PI * 2);
+  context.arc(12, 9, 3, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#e2b96f";
+  context.beginPath();
+  context.moveTo(-7, -4);
+  context.lineTo(0, 1);
+  context.lineTo(7, -4);
+  context.lineTo(5, -7);
+  context.lineTo(-5, -7);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = "#efc995";
+  context.strokeStyle = "#70472e";
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.arc(0, -9, 9, 0, Math.PI * 2);
+  context.fill();
+  context.stroke();
+
+  context.fillStyle = "#c17d54";
+  context.beginPath();
+  context.arc(-8, -9, 2.5, 0, Math.PI * 2);
+  context.arc(8, -9, 2.5, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#3b2920";
+  context.beginPath();
+  context.arc(-3.2, -9, 1.25, 0, Math.PI * 2);
+  context.arc(3.2, -9, 1.25, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#fff1d2";
+  context.beginPath();
+  context.arc(-3.5, -9.5, 0.45, 0, Math.PI * 2);
+  context.arc(2.9, -9.5, 0.45, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#d98a70";
+  context.beginPath();
+  context.arc(-5.5, -5, 1.5, 0, Math.PI * 2);
+  context.arc(5.5, -5, 1.5, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = "#9c5744";
+  context.lineWidth = 1;
+  context.beginPath();
+  context.moveTo(-2, -3.5);
+  context.quadraticCurveTo(0, -1.5, 2, -3.5);
+  context.stroke();
+
+  context.fillStyle = "#315d67";
+  context.beginPath();
+  context.moveTo(-9, -12);
+  context.quadraticCurveTo(-10, -22, 0, -23);
+  context.quadraticCurveTo(10, -22, 9, -12);
+  context.lineTo(11, -10);
+  context.quadraticCurveTo(0, -7, -11, -10);
+  context.closePath();
+  context.fill();
+  context.strokeStyle = "#17353b";
+  context.lineWidth = 1.5;
+  context.stroke();
+  context.strokeStyle = "#e2b96f";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(-9, -12);
+  context.quadraticCurveTo(0, -9, 9, -12);
+  context.stroke();
+  context.fillStyle = "#f3ca79";
+  context.beginPath();
+  context.arc(0, -17, 2.2, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#d8aa67";
+  context.beginPath();
+  context.arc(0, 5, 1.6, 0, Math.PI * 2);
+  context.arc(0, 10, 1.6, 0, Math.PI * 2);
+  context.fill();
+
+  context.restore();
 }
 
 function draw() {

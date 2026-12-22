@@ -142,9 +142,10 @@ canvas {
 .scene-caption {
   position: absolute;
   z-index: 1;
-  right: 14px;
-  bottom: 14px;
+  top: 14px;
   left: 14px;
+  width: fit-content;
+  max-width: calc(100% - 28px);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -539,9 +540,9 @@ kbd {
   }
 
   .scene-caption {
-    right: 8px;
-    bottom: 8px;
+      top: 8px;
     left: 8px;
+      max-width: calc(100% - 16px);
     min-height: 34px;
     padding: 7px 9px;
     font-size: 10px;
