@@ -9,7 +9,16 @@ const sceneMessage = document.getElementById("sceneMessage");
 const winMessage = document.getElementById("winMessage");
 
 const room = { width: canvas.width, height: canvas.height };
-const player = { x: 480, y: 515, speed: 210, angle: -Math.PI / 2 };
+const player = {
+  x: 480,
+  y: 515,
+  speed: 210,
+  velocityX: 0,
+  velocityY: 0,
+  jumpHeight: 0,
+  jumpVelocity: 0,
+  angle: -Math.PI / 2
+};
 const keys = new Set();
 const sensorRange = 265;
 const sensorHalfAngle = Math.PI / 5;
@@ -64,11 +73,12 @@ function angleDifference(first, second) {
 function scanForWarmth() {
   signal = null;
   let strongestReading = 18;
+  const sensorPosition = { x: player.x, y: player.y - player.jumpHeight };
 
   sources.forEach((source) => {
     if (source.found) return;
-    const distance = distanceBetween(player, source);
-    const direction = Math.atan2(source.y - player.y, source.x - player.x);
+    const distance = distanceBetween(sensorPosition, source);
+    const direction = Math.atan2(source.y - sensorPosition.y, source.x - sensorPosition.x);
     const insideBeam = angleDifference(direction, player.angle) < sensorHalfAngle;
 
     if (insideBeam && distance < sensorRange) {
@@ -528,18 +538,19 @@ function drawFurniture() {
 }
 
 function drawSensorBeam() {
+  const originY = player.y - player.jumpHeight;
   const endX = player.x + Math.cos(player.angle) * sensorRange;
-  const endY = player.y + Math.sin(player.angle) * sensorRange;
+  const endY = originY + Math.sin(player.angle) * sensorRange;
   context.fillStyle = "rgba(255, 197, 104, 0.11)";
   context.beginPath();
-  context.moveTo(player.x, player.y);
-  context.arc(player.x, player.y, sensorRange, player.angle - sensorHalfAngle, player.angle + sensorHalfAngle);
+  context.moveTo(player.x, originY);
+  context.arc(player.x, originY, sensorRange, player.angle - sensorHalfAngle, player.angle + sensorHalfAngle);
   context.closePath();
   context.fill();
   context.strokeStyle = "rgba(255, 207, 135, 0.28)";
   context.lineWidth = 1;
   context.beginPath();
-  context.moveTo(player.x, player.y);
+  context.moveTo(player.x, originY);
   context.lineTo(endX, endY);
   context.stroke();
 
@@ -566,7 +577,7 @@ function drawPlayer() {
   context.fill();
 
   context.save();
-  context.translate(player.x, player.y);
+  context.translate(player.x, player.y - player.jumpHeight);
   context.rotate(player.angle);
   context.fillStyle = "#49301d";
   context.strokeStyle = "#241911";
@@ -592,7 +603,7 @@ function drawPlayer() {
   context.restore();
 
   context.save();
-  context.translate(player.x, player.y);
+  context.translate(player.x, player.y - player.jumpHeight);
 
   context.fillStyle = "#3b281c";
   context.beginPath();
@@ -758,13 +769,37 @@ function update(deltaTime) {
   if (keys.has("ArrowUp") || keys.has("w")) moveY -= 1;
   if (keys.has("ArrowDown") || keys.has("s")) moveY += 1;
 
-  if (moveX !== 0 || moveY !== 0) {
-    const length = Math.hypot(moveX, moveY);
-    player.x = Math.max(28, Math.min(room.width - 28, player.x + moveX / length * player.speed * deltaTime));
-    player.y = Math.max(165, Math.min(room.height - 28, player.y + moveY / length * player.speed * deltaTime));
+  const inputLength = Math.hypot(moveX, moveY) || 1;
+  const targetVelocityX = moveX / inputLength * player.speed;
+  const targetVelocityY = moveY / inputLength * player.speed;
+  const easing = 1 - Math.exp(-12 * deltaTime);
+  player.velocityX += (targetVelocityX - player.velocityX) * easing;
+  player.velocityY += (targetVelocityY - player.velocityY) * easing;
+
+  if (moveX === 0 && Math.abs(player.velocityX) < 1) player.velocityX = 0;
+  if (moveY === 0 && Math.abs(player.velocityY) < 1) player.velocityY = 0;
+
+  player.x = Math.max(28, Math.min(room.width - 28, player.x + player.velocityX * deltaTime));
+  player.y = Math.max(165, Math.min(room.height - 28, player.y + player.velocityY * deltaTime));
+
+  if ((player.x === 28 && player.velocityX < 0) || (player.x === room.width - 28 && player.velocityX > 0)) {
+    player.velocityX = 0;
+  }
+  if ((player.y === 165 && player.velocityY < 0) || (player.y === room.height - 28 && player.velocityY > 0)) {
+    player.velocityY = 0;
   }
 
-  player.angle = Math.atan2(pointer.y - player.y, pointer.x - player.x);
+  if (player.jumpHeight > 0 || player.jumpVelocity > 0) {
+    player.jumpHeight += player.jumpVelocity * deltaTime;
+    player.jumpVelocity -= 980 * deltaTime;
+    if (player.jumpHeight <= 0) {
+      player.jumpHeight = 0;
+      player.jumpVelocity = 0;
+    }
+  }
+
+  const sensorY = player.y - player.jumpHeight;
+  player.angle = Math.atan2(pointer.y - sensorY, pointer.x - player.x);
   scanForWarmth();
   draw();
 }
@@ -782,7 +817,7 @@ canvas.addEventListener("pointermove", (event) => {
 
 canvas.addEventListener("pointerdown", (event) => {
   pointer = getCanvasPoint(event);
-  player.angle = Math.atan2(pointer.y - player.y, pointer.x - player.x);
+  player.angle = Math.atan2(pointer.y - (player.y - player.jumpHeight), pointer.x - player.x);
   scanForWarmth();
   collectSignal();
 });
@@ -791,6 +826,9 @@ window.addEventListener("keydown", (event) => {
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
   if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(key)) {
     event.preventDefault();
+  }
+  if (key === " " && !event.repeat && player.jumpHeight === 0 && player.jumpVelocity === 0) {
+    player.jumpVelocity = 390;
   }
   keys.add(key);
 });
@@ -812,6 +850,10 @@ document.getElementById("restartButton").addEventListener("click", () => {
   sources.forEach((source) => { source.found = false; });
   player.x = 480;
   player.y = 515;
+  player.velocityX = 0;
+  player.velocityY = 0;
+  player.jumpHeight = 0;
+  player.jumpVelocity = 0;
   pointer = { x: player.x, y: player.y - 100 };
   winMessage.hidden = true;
   updateFoundDisplay();
