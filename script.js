@@ -1,5 +1,8 @@
 const canvas = document.getElementById("gameCanvas");
 const context = canvas.getContext("2d");
+const startScreen = document.getElementById("startScreen");
+const gameShell = document.querySelector(".game-shell");
+const playButton = document.getElementById("playButton");
 const temperatureDisplay = document.getElementById("temperature");
 const meterFill = document.getElementById("meterFill");
 const signalText = document.getElementById("signalText");
@@ -48,6 +51,7 @@ let lastFrame = 0;
 let aimMode = "mouse";
 let collisionWarningTimer = 0;
 let score = 0;
+let gameStarted = false;
 
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
@@ -1082,16 +1086,18 @@ function update(deltaTime) {
 function gameLoop(timestamp) {
   const deltaTime = Math.min((timestamp - lastFrame) / 1000, 0.05);
   lastFrame = timestamp;
-  update(deltaTime);
+  if (gameStarted) update(deltaTime);
   window.requestAnimationFrame(gameLoop);
 }
 
 canvas.addEventListener("pointermove", (event) => {
+  if (!gameStarted) return;
   pointer = getCanvasPoint(event);
   aimMode = "mouse";
 });
 
 canvas.addEventListener("pointerdown", (event) => {
+  if (!gameStarted) return;
   pointer = getCanvasPoint(event);
   aimMode = "mouse";
   player.angle = Math.atan2(pointer.y - (player.y - player.jumpHeight), pointer.x - player.x);
@@ -1100,6 +1106,7 @@ canvas.addEventListener("pointerdown", (event) => {
 });
 
 window.addEventListener("keydown", (event) => {
+  if (!gameStarted) return;
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
   if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(key)) {
     event.preventDefault();
@@ -1125,6 +1132,16 @@ if ("ResizeObserver" in window) {
   const resizeObserver = new ResizeObserver(resizeCanvas);
   resizeObserver.observe(canvas.parentElement);
 }
+
+playButton.addEventListener("click", () => {
+  gameStarted = true;
+  startScreen.hidden = true;
+  gameShell.inert = false;
+  scanForWarmth();
+  draw();
+  canvas.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+});
 
 document.getElementById("restartButton").addEventListener("click", () => {
   sources.forEach((source) => { source.found = false; });

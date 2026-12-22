@@ -7,7 +7,30 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="game-shell">
+  <section id="startScreen" class="start-screen" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+    <div class="start-card">
+      <div class="start-emblem" aria-hidden="true">✦</div>
+      <p class="eyebrow">A MYSTERY IN THE CLOCKMAKER'S ATTIC</p>
+      <h1 id="startTitle" class="start-title">Cuckoo <span>Bolometer</span></h1>
+      <p class="start-copy">The old attic is full of hidden warmth. Find it with your trusty heat sensor!</p>
+
+      <section class="start-instructions" aria-labelledby="start-instructions-title">
+        <h2 id="start-instructions-title">How to play</h2>
+        <ul class="start-controls">
+          <li><div class="start-keys"><kbd>W A S D</kbd></div><span>Move around the attic</span></li>
+          <li><div class="start-keys"><kbd>↑ ↓ ← →</kbd></div><span>Move with arrow keys</span></li>
+          <li><div class="start-keys"><kbd>SPACE</kbd></div><span>Jump over moving clocks</span></li>
+          <li><div class="start-keys"><kbd>MOUSE</kbd><kbd>I J K L</kbd></div><span>Aim the heat sensor</span></li>
+        </ul>
+        <p class="start-tip">Follow the sensor's glow and click a warm object to discover it. Each discovery earns <strong>100 points</strong>.</p>
+      </section>
+
+      <button id="playButton" class="play-button" type="button">Play</button>
+      <p class="start-footnote">Take a deep breath. The attic is waiting.</p>
+    </div>
+  </section>
+
+  <div class="game-shell" inert>
     <header class="topbar">
       <div class="game-intro">
         <p class="eyebrow">THE CLOCKMAKER'S WORKSHOP</p>
