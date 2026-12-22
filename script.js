@@ -1,8 +1,10 @@
 const canvas = document.getElementById("gameCanvas");
 const context = canvas.getContext("2d");
 const startScreen = document.getElementById("startScreen");
+const gameOverScreen = document.getElementById("gameOverScreen");
 const gameShell = document.querySelector(".game-shell");
 const playButton = document.getElementById("playButton");
+const gameOverRestartButton = document.getElementById("gameOverRestartButton");
 const temperatureDisplay = document.getElementById("temperature");
 const meterFill = document.getElementById("meterFill");
 const signalText = document.getElementById("signalText");
@@ -12,6 +14,9 @@ const sourceList = document.getElementById("sourceList");
 const sceneMessage = document.getElementById("sceneMessage");
 const winMessage = document.getElementById("winMessage");
 const obstacleWarning = document.getElementById("obstacleWarning");
+const finalScore = document.getElementById("finalScore");
+const finalFound = document.getElementById("finalFound");
+const gameOverCopy = document.getElementById("gameOverCopy");
 
 const room = { width: canvas.width, height: canvas.height };
 const player = {
@@ -29,6 +34,7 @@ const sensorRange = 265;
 const sensorHalfAngle = Math.PI / 5;
 const sensorTurnSpeed = 5.5;
 const pointsPerDiscovery = 100;
+const collisionLimit = 3;
 
 const sources = [
   { x: 175, y: 365, radius: 25, name: "Old lantern", found: false },
@@ -41,15 +47,17 @@ const sources = [
 ];
 
 const clockObstacles = [
-  { baseX: 260, x: 260, y: 290, travel: 105, speed: 0.82, phase: 0, radius: 22 },
-  { baseX: 700, x: 700, y: 290, travel: 120, speed: 0.64, phase: Math.PI, radius: 22 }
+  { baseX: 260, x: 260, y: 290, travel: 105, speed: 0.82, initialPhase: 0, phase: 0, radius: 22 },
+  { baseX: 700, x: 700, y: 290, travel: 120, speed: 0.64, initialPhase: Math.PI, phase: Math.PI, radius: 22 }
 ];
 
+const clockContacts = new Set();
 let pointer = { x: player.x, y: player.y - 100 };
 let signal = null;
 let lastFrame = 0;
 let aimMode = "mouse";
 let collisionWarningTimer = 0;
+let collisionCount = 0;
 let score = 0;
 let gameStarted = false;
 
@@ -676,10 +684,14 @@ function updateMovingClocks(deltaTime) {
 }
 
 function resolveClockCollisions() {
-  if (player.jumpHeight > 30) return false;
+  if (player.jumpHeight > 30) {
+    clockContacts.clear();
+    return { collided: false, newCollisions: 0 };
+  }
 
   const playerRadius = 14;
-  let collided = false;
+  const currentContacts = new Set();
+  let newCollisions = 0;
   clockObstacles.forEach((clock) => {
     let differenceX = player.x - clock.x;
     let differenceY = player.y - clock.y;
@@ -687,7 +699,8 @@ function resolveClockCollisions() {
     const minimumDistance = playerRadius + clock.radius;
 
     if (distance >= minimumDistance) return;
-    collided = true;
+    currentContacts.add(clock);
+    if (!clockContacts.has(clock)) newCollisions += 1;
     if (distance === 0) {
       differenceX = 1;
       distance = 1;
@@ -705,7 +718,9 @@ function resolveClockCollisions() {
       player.velocityY -= velocityIntoClock * normalY;
     }
   });
-  return collided;
+  clockContacts.clear();
+  currentContacts.forEach((clock) => clockContacts.add(clock));
+  return { collided: currentContacts.size > 0, newCollisions };
 }
 
 function drawMovingClocks() {
@@ -1021,6 +1036,56 @@ function collectSignal() {
   draw();
 }
 
+function finishGame() {
+  gameStarted = false;
+  keys.clear();
+  obstacleWarning.hidden = true;
+  finalScore.textContent = String(score);
+  finalFound.textContent = String(sources.filter((source) => source.found).length);
+  gameOverCopy.textContent = `The moving clocks caught up with you after ${collisionLimit} collisions.`;
+  gameShell.inert = true;
+  gameOverScreen.hidden = false;
+  draw();
+  gameOverRestartButton.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
+function restartGame() {
+  sources.forEach((source) => { source.found = false; });
+  score = 0;
+  scoreDisplay.textContent = String(score);
+  collisionCount = 0;
+  clockContacts.clear();
+  clockObstacles.forEach((clock) => {
+    clock.phase = clock.initialPhase;
+    clock.x = clock.baseX + Math.sin(clock.phase) * clock.travel;
+  });
+  player.x = 480;
+  player.y = 515;
+  player.velocityX = 0;
+  player.velocityY = 0;
+  player.jumpHeight = 0;
+  player.jumpVelocity = 0;
+  player.angle = -Math.PI / 2;
+  collisionWarningTimer = 0;
+  obstacleWarning.hidden = true;
+  obstacleWarning.textContent = "Clock collision! Jump or steer around the moving clocks.";
+  pointer = { x: player.x, y: player.y - 100 };
+  aimMode = "mouse";
+  keys.clear();
+  winMessage.hidden = true;
+  startScreen.hidden = true;
+  gameOverScreen.hidden = true;
+  gameShell.inert = false;
+  gameStarted = true;
+  sceneMessage.textContent = "The attic is quiet. Sweep the room for warmth.";
+  updateFoundDisplay();
+  scanForWarmth();
+  draw();
+  canvas.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
 function update(deltaTime) {
   let moveX = 0;
   let moveY = 0;
@@ -1059,12 +1124,21 @@ function update(deltaTime) {
   }
 
   updateMovingClocks(deltaTime);
-  if (resolveClockCollisions()) {
+  const collisionResult = resolveClockCollisions();
+  if (collisionResult.newCollisions > 0) {
+    collisionCount = Math.min(collisionLimit, collisionCount + collisionResult.newCollisions);
+    obstacleWarning.textContent = `Clock collision ${collisionCount} of ${collisionLimit}! Jump or steer around the moving clocks.`;
+  }
+  if (collisionResult.collided) {
     collisionWarningTimer = 1.5;
     obstacleWarning.hidden = false;
   } else if (collisionWarningTimer > 0) {
     collisionWarningTimer = Math.max(0, collisionWarningTimer - deltaTime);
     if (collisionWarningTimer === 0) obstacleWarning.hidden = true;
+  }
+  if (collisionCount >= collisionLimit) {
+    finishGame();
+    return;
   }
 
   const sensorY = player.y - player.jumpHeight;
@@ -1143,25 +1217,8 @@ playButton.addEventListener("click", () => {
   window.scrollTo(0, 0);
 });
 
-document.getElementById("restartButton").addEventListener("click", () => {
-  sources.forEach((source) => { source.found = false; });
-  score = 0;
-  scoreDisplay.textContent = String(score);
-  player.x = 480;
-  player.y = 515;
-  player.velocityX = 0;
-  player.velocityY = 0;
-  player.jumpHeight = 0;
-  player.jumpVelocity = 0;
-  collisionWarningTimer = 0;
-  obstacleWarning.hidden = true;
-  pointer = { x: player.x, y: player.y - 100 };
-  aimMode = "mouse";
-  winMessage.hidden = true;
-  updateFoundDisplay();
-  scanForWarmth();
-  draw();
-});
+document.getElementById("restartButton").addEventListener("click", restartGame);
+gameOverRestartButton.addEventListener("click", restartGame);
 
 resizeCanvas();
 updateFoundDisplay();

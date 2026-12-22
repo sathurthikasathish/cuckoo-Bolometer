@@ -22,11 +22,32 @@
           <li><div class="start-keys"><kbd>SPACE</kbd></div><span>Jump over moving clocks</span></li>
           <li><div class="start-keys"><kbd>MOUSE</kbd><kbd>I J K L</kbd></div><span>Aim the heat sensor</span></li>
         </ul>
-        <p class="start-tip">Follow the sensor's glow and click a warm object to discover it. Each discovery earns <strong>100 points</strong>.</p>
+        <p class="start-tip">Follow the sensor's glow and click a warm object to discover it. Each discovery earns <strong>100 points</strong>. Avoid three clock collisions!</p>
       </section>
 
       <button id="playButton" class="play-button" type="button">Play</button>
       <p class="start-footnote">Take a deep breath. The attic is waiting.</p>
+    </div>
+  </section>
+
+  <section id="gameOverScreen" class="start-screen game-over-screen" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle" hidden>
+    <div class="start-card game-over-card">
+      <div class="start-emblem" aria-hidden="true">⌛</div>
+      <p class="eyebrow">THE ATTIC HAS GONE QUIET</p>
+      <h2 id="gameOverTitle" class="game-over-title">Game Over</h2>
+      <p id="gameOverCopy" class="game-over-copy">The moving clocks caught up with you.</p>
+      <div class="game-over-stats" aria-label="Final results">
+        <div>
+          <span>FINAL SCORE</span>
+          <strong><output id="finalScore">0</output> PTS</strong>
+        </div>
+        <div>
+          <span>WARMTH FOUND</span>
+          <strong><output id="finalFound">0</output> / 7</strong>
+        </div>
+      </div>
+      <button id="gameOverRestartButton" class="play-button" type="button">Restart</button>
+      <p class="start-footnote">The attic is ready for another try.</p>
     </div>
   </section>
 

@@ -200,6 +200,67 @@ body {
   letter-spacing: .04em;
 }
 
+.game-over-card {
+  border-color: #9c573a;
+  background:
+    radial-gradient(ellipse at 50% 0%, #a447252e, transparent 56%),
+    linear-gradient(150deg, #302019, #1d1512 78%);
+}
+
+.game-over-card .start-emblem {
+  border-color: #c1784f;
+  color: #ffb17a;
+  background: radial-gradient(circle, #bd5b3737, #211610 72%);
+  box-shadow: 0 0 24px #da754735, inset 0 0 12px #f4a87524;
+}
+
+.game-over-title {
+  margin: 0 0 10px;
+  color: #f5dfc2;
+  font: 700 clamp(34px, 7vw, 46px) Georgia, serif;
+  letter-spacing: -.035em;
+  text-shadow: 0 3px 18px #0008;
+}
+
+.game-over-copy {
+  max-width: 390px;
+  margin: 0 auto;
+  color: #c4b397;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.game-over-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 22px 0 19px;
+}
+
+.game-over-stats > div {
+  padding: 14px 10px;
+  border: 1px solid #665039;
+  border-radius: 7px;
+  background: #17130f8c;
+}
+
+.game-over-stats span {
+  display: block;
+  margin-bottom: 7px;
+  color: #a89475;
+  font: 9px Consolas, monospace;
+  letter-spacing: .1em;
+}
+
+.game-over-stats strong {
+  color: #d7c3a2;
+  font: 500 18px Consolas, monospace;
+}
+
+.game-over-stats output {
+  color: var(--gold-bright);
+}
+
 .topbar {
   display: flex;
   align-items: flex-end;
