@@ -310,6 +310,7 @@ h2 {
 
 .source-list {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 13px;
 }

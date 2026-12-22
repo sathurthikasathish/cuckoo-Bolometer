@@ -28,7 +28,10 @@ const sources = [
   { x: 175, y: 365, radius: 25, name: "Old lantern", found: false },
   { x: 760, y: 182, radius: 22, name: "Cuckoo clock", found: false },
   { x: 430, y: 205, radius: 24, name: "Tea kettle", found: false },
-  { x: 825, y: 475, radius: 21, name: "Warm mug", found: false }
+  { x: 825, y: 475, radius: 21, name: "Warm mug", found: false },
+  { x: 318, y: 365, radius: 22, name: "Brass hand-warmer", found: false },
+  { x: 615, y: 342, radius: 24, name: "Coal brazier", found: false },
+  { x: 550, y: 445, radius: 20, name: "Pocket watch", found: false }
 ];
 
 let pointer = { x: player.x, y: player.y - 100 };
@@ -544,6 +547,78 @@ function drawFurniture() {
   context.beginPath();
   context.ellipse(819, 493, 6, 3, 0, 0, Math.PI * 2);
   context.fill();
+
+  context.fillStyle = "#57391f";
+  context.beginPath();
+  context.ellipse(318, 365, 18, 12, -0.2, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = "#c69a5c";
+  context.lineWidth = 3;
+  context.stroke();
+  context.strokeStyle = "#e0bd7d";
+  context.lineWidth = 1;
+  context.beginPath();
+  context.ellipse(318, 365, 12, 7, -0.2, 0, Math.PI * 2);
+  context.stroke();
+  context.fillStyle = "#855a30";
+  context.fillRect(333, 362, 18, 5);
+  context.fillStyle = "#d1a96c";
+  context.beginPath();
+  context.arc(318, 365, 3, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#3e2a1c";
+  context.beginPath();
+  context.moveTo(598, 338);
+  context.lineTo(604, 355);
+  context.lineTo(626, 355);
+  context.lineTo(632, 338);
+  context.closePath();
+  context.fill();
+  context.strokeStyle = "#b17f45";
+  context.lineWidth = 3;
+  context.beginPath();
+  context.ellipse(615, 340, 18, 7, 0, 0, Math.PI * 2);
+  context.stroke();
+  context.fillStyle = "#875537";
+  context.beginPath();
+  context.arc(608, 338, 4, 0, Math.PI * 2);
+  context.arc(616, 336, 5, 0, Math.PI * 2);
+  context.arc(623, 339, 3, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = "#8b623b";
+  context.lineWidth = 3;
+  context.beginPath();
+  context.moveTo(604, 354);
+  context.lineTo(601, 361);
+  context.moveTo(626, 354);
+  context.lineTo(629, 361);
+  context.stroke();
+
+  context.strokeStyle = "#9e7242";
+  context.lineWidth = 3;
+  context.beginPath();
+  context.arc(550, 432, 6, Math.PI, Math.PI * 2);
+  context.stroke();
+  context.fillStyle = "#553820";
+  context.beginPath();
+  context.arc(550, 445, 12, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = "#d6aa67";
+  context.lineWidth = 3;
+  context.stroke();
+  context.fillStyle = "#d8bd8a";
+  context.beginPath();
+  context.arc(550, 445, 8, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = "#6b4c2c";
+  context.lineWidth = 1;
+  context.beginPath();
+  context.moveTo(550, 445);
+  context.lineTo(550, 440);
+  context.moveTo(550, 445);
+  context.lineTo(554, 447);
+  context.stroke();
 }
 
 function drawSensorBeam() {
