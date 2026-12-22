@@ -22,7 +22,7 @@
           <li><div class="start-keys"><kbd>SPACE</kbd></div><span>Jump over moving clocks</span></li>
           <li><div class="start-keys"><kbd>MOUSE</kbd><kbd>I J K L</kbd></div><span>Aim the heat sensor</span></li>
         </ul>
-        <p class="start-tip">Explore three attic levels with new heat objects each. Find them for <strong>100 points each</strong>, and avoid three clock collisions per level.</p>
+        <p class="start-tip">Explore three attic levels, then unlock the Phase 20 Bonus Challenge. Find warmth for <strong>100 points</strong> each (bonus objects are worth 250) and avoid three clock collisions per stage.</p>
       </section>
 
       <button id="playButton" class="play-button" type="button">Play</button>
@@ -130,7 +130,7 @@
             <div class="score-stat score-total">
               <span class="found-label">SCORE</span>
               <strong><output id="scoreCount" aria-live="polite">0</output><span class="score-unit"> PTS</span></strong>
-              <span class="score-rate">+100 per discovery</span>
+              <span id="scoreRate" class="score-rate">+100 per discovery</span>
             </div>
           </div>
           <div id="sourceList" class="source-list" aria-live="polite">

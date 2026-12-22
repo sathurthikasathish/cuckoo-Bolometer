@@ -29,6 +29,7 @@ const levelEndScore = document.getElementById("levelEndScore");
 const levelEndMetricLabel = document.getElementById("levelEndMetricLabel");
 const levelEndMetric = document.getElementById("levelEndMetric");
 const levelEndFootnote = document.getElementById("levelEndFootnote");
+const scoreRate = document.getElementById("scoreRate");
 const soundToggleButton = document.getElementById("soundToggleButton");
 const AudioContextConstructor = window.AudioContext;
 
@@ -57,7 +58,10 @@ const sourceCatalog = {
   warmMug: { x: 825, y: 475, radius: 21, name: "Warm mug" },
   handWarmer: { x: 318, y: 365, radius: 22, name: "Brass hand-warmer" },
   brazier: { x: 615, y: 342, radius: 24, name: "Coal brazier" },
-  pocketWatch: { x: 550, y: 445, radius: 20, name: "Pocket watch" }
+  pocketWatch: { x: 550, y: 445, radius: 20, name: "Pocket watch" },
+  gildedGear: { x: 350, y: 478, radius: 19, name: "Gilded gear", points: 250 },
+  windingKey: { x: 480, y: 450, radius: 18, name: "Silver winding key", points: 250 },
+  rubyEscapement: { x: 710, y: 355, radius: 18, name: "Ruby escapement", points: 250 }
 };
 
 const levels = [
@@ -65,7 +69,15 @@ const levels = [
   { name: "Level 2", sourceIds: ["cuckooClock", "warmMug"], clockSpeed: 1 },
   { name: "Level 3", sourceIds: ["handWarmer", "brazier", "pocketWatch"], clockSpeed: 1.3 }
 ];
-let currentLevelIndex = 0;
+const bonusPhase = {
+  name: "Phase 20",
+  sourceIds: ["gildedGear", "windingKey", "rubyEscapement"],
+  clockSpeed: 1.55,
+  pointsPerObject: 250,
+  bonus: true
+};
+const stages = [...levels, bonusPhase];
+let currentStageIndex = 0;
 let sources = levels[0].sourceIds.map((id) => ({ ...sourceCatalog[id], found: false }));
 
 const clockObstacles = [
@@ -1113,11 +1125,82 @@ function drawHeatSourceEffects() {
   });
 }
 
+function drawBonusChallengeObjects() {
+  if (!stages[currentStageIndex].bonus) return;
+
+  context.save();
+  context.translate(350, 478);
+  context.rotate(Date.now() / 2600);
+  context.fillStyle = "#b98a4e";
+  context.strokeStyle = "#f0ca7d";
+  context.lineWidth = 2;
+  context.beginPath();
+  for (let point = 0; point < 24; point += 1) {
+    const angle = point * Math.PI / 12;
+    const radius = point % 2 === 0 ? 18 : 14;
+    const x = Math.cos(angle) * radius;
+    const y = Math.sin(angle) * radius;
+    if (point === 0) context.moveTo(x, y);
+    else context.lineTo(x, y);
+  }
+  context.closePath();
+  context.fill();
+  context.stroke();
+  context.fillStyle = "#49321f";
+  context.beginPath();
+  context.arc(0, 0, 6, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
+
+  context.save();
+  context.translate(480, 450);
+  context.strokeStyle = "#c8d2cf";
+  context.lineWidth = 4;
+  context.beginPath();
+  context.arc(-8, 0, 9, 0, Math.PI * 2);
+  context.moveTo(1, 0);
+  context.lineTo(22, 0);
+  context.lineTo(22, 7);
+  context.moveTo(14, 0);
+  context.lineTo(14, 6);
+  context.stroke();
+  context.fillStyle = "#372b22";
+  context.beginPath();
+  context.arc(-8, 0, 3, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
+
+  context.save();
+  context.translate(710, 355);
+  context.fillStyle = "#9e3f47";
+  context.strokeStyle = "#f3a16f";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(0, -16);
+  context.lineTo(13, -5);
+  context.lineTo(8, 12);
+  context.lineTo(-8, 12);
+  context.lineTo(-13, -5);
+  context.closePath();
+  context.fill();
+  context.stroke();
+  context.strokeStyle = "#ffd19a";
+  context.lineWidth = 1;
+  context.beginPath();
+  context.moveTo(0, -16);
+  context.lineTo(0, 11);
+  context.moveTo(-13, -5);
+  context.lineTo(13, -5);
+  context.stroke();
+  context.restore();
+}
+
 function draw() {
   context.clearRect(0, 0, room.width, room.height);
   drawRoom();
   drawClock();
   drawFurniture();
+  drawBonusChallengeObjects();
   drawHeatSourceEffects();
   drawMovingClocks();
   drawSensorBeam();
@@ -1139,15 +1222,20 @@ function updateFoundDisplay() {
   }
 }
 
-function beginLevel(levelIndex) {
-  currentLevelIndex = levelIndex;
-  const level = levels[currentLevelIndex];
-  sources = level.sourceIds.map((id) => ({ ...sourceCatalog[id], found: false }));
-  levelLabel.textContent = `${level.name} · Find the hidden heat`;
+function beginStage(stageIndex) {
+  currentStageIndex = stageIndex;
+  const stage = stages[currentStageIndex];
+  sources = stage.sourceIds.map((id) => ({ ...sourceCatalog[id], found: false }));
+  levelLabel.textContent = stage.bonus
+    ? "PHASE 20 · BONUS CHALLENGE"
+    : `${stage.name} · Find the hidden heat`;
+  scoreRate.textContent = stage.pointsPerObject
+    ? `+${stage.pointsPerObject} per bonus object`
+    : `+${pointsPerDiscovery} per discovery`;
 
   clockObstacles.forEach((clock) => {
-    clock.speed = clock.baseSpeed * level.clockSpeed;
-    clock.travel = clock.baseTravel * level.clockSpeed;
+    clock.speed = clock.baseSpeed * stage.clockSpeed;
+    clock.travel = clock.baseTravel * stage.clockSpeed;
     clock.phase = clock.initialPhase;
     clock.x = clock.baseX + Math.sin(clock.phase) * clock.travel;
   });
@@ -1174,7 +1262,9 @@ function beginLevel(levelIndex) {
   levelEndScreen.hidden = true;
   gameShell.inert = false;
   gameStarted = true;
-  sceneMessage.textContent = `${level.name}: Sweep the room for hidden warmth.`;
+  sceneMessage.textContent = stage.bonus
+    ? "Phase 20: Find the bonus heat objects for extra points."
+    : `${stage.name}: Sweep the room for hidden warmth.`;
   updateFoundDisplay();
   scanForWarmth();
   draw();
@@ -1184,29 +1274,43 @@ function beginLevel(levelIndex) {
 }
 
 function finishLevel() {
-  const isFinalLevel = currentLevelIndex === levels.length - 1;
+  const stage = stages[currentStageIndex];
+  const nextStage = stages[currentStageIndex + 1];
+  const isFinalStage = currentStageIndex === stages.length - 1;
   gameStarted = false;
   keys.clear();
   collisionWarningTimer = 0;
   obstacleWarning.hidden = true;
   gameShell.inert = true;
 
-  levelEndEyebrow.textContent = isFinalLevel ? "FINAL VICTORY" : `${levels[currentLevelIndex].name.toUpperCase()} COMPLETE`;
-  levelEndTitle.textContent = isFinalLevel ? "All warmth found!" : `${levels[currentLevelIndex].name} Complete!`;
-  levelEndMessage.textContent = isFinalLevel
-    ? "You've warmed every corner of the clockmaker's attic."
-    : `${levels[currentLevelIndex + 1].name} brings faster clocks and new hidden objects.`;
+  levelEndEyebrow.textContent = isFinalStage
+    ? "FINAL VICTORY"
+    : stage.bonus
+      ? "BONUS CHALLENGE COMPLETE"
+      : `${stage.name.toUpperCase()} COMPLETE`;
+  levelEndTitle.textContent = isFinalStage
+    ? "Bonus challenge complete!"
+    : `${stage.name} Complete!`;
+  levelEndMessage.textContent = isFinalStage
+    ? "You found every secret, including the Phase 20 bonus objects. The clockmaker's attic is warm again!"
+    : nextStage.bonus
+      ? "Unlock Phase 20: find three special objects worth 250 points each!"
+      : `${nextStage.name} brings faster clocks and new hidden objects.`;
   levelEndScore.textContent = String(score);
-  levelEndMetricLabel.textContent = isFinalLevel ? "LEVELS COMPLETED" : "HEAT SOURCES FOUND";
-  levelEndMetric.textContent = isFinalLevel
-    ? `${levels.length} / ${levels.length}`
+  levelEndMetricLabel.textContent = isFinalStage ? "BONUS OBJECTS FOUND" : "HEAT SOURCES FOUND";
+  levelEndMetric.textContent = isFinalStage
+    ? `${sources.length} / ${sources.length}`
     : `${sources.length} / ${sources.length}`;
-  levelEndButton.textContent = isFinalLevel ? "Play Again" : `Continue to ${levels[currentLevelIndex + 1].name}`;
-  levelEndFootnote.textContent = isFinalLevel
+  levelEndButton.textContent = isFinalStage
+    ? "Play Again"
+    : nextStage.bonus ? "Begin Phase 20" : `Continue to ${nextStage.name}`;
+  levelEndFootnote.textContent = isFinalStage
     ? "Thank you for exploring the attic."
-    : "Your score carries forward. Watch out for the clocks!";
+    : nextStage.bonus
+      ? "Your score carries forward. This is the final challenge!"
+      : "Your score carries forward. Watch out for the clocks!";
 
-  playSound(isFinalLevel ? "victory" : "levelComplete");
+  playSound(isFinalStage ? "victory" : "levelComplete");
   gameOverScreen.hidden = true;
   levelEndScreen.hidden = false;
   draw();
@@ -1220,7 +1324,8 @@ function collectSignal() {
     return;
   }
   signal.found = true;
-  score += pointsPerDiscovery;
+  const pointsAwarded = signal.points || pointsPerDiscovery;
+  score += pointsAwarded;
   scoreDisplay.textContent = String(score);
   const foundName = signal.name;
   updateFoundDisplay();
@@ -1229,7 +1334,7 @@ function collectSignal() {
     finishLevel();
   } else {
     playSound("discovery");
-    sceneMessage.textContent = `You found the ${foundName}! Keep searching the attic.`;
+    sceneMessage.textContent = `You found the ${foundName} and earned ${pointsAwarded} points! Keep searching.`;
     draw();
   }
 }
@@ -1253,7 +1358,7 @@ function finishGame() {
 function restartGame() {
   score = 0;
   scoreDisplay.textContent = String(score);
-  beginLevel(0);
+  beginStage(0);
 }
 
 function update(deltaTime) {
@@ -1380,13 +1485,13 @@ if ("ResizeObserver" in window) {
 
 playButton.addEventListener("click", () => {
   initializeAudio();
-  beginLevel(0);
+  beginStage(0);
 });
 levelEndButton.addEventListener("click", () => {
-  if (currentLevelIndex === levels.length - 1) {
+  if (currentStageIndex === stages.length - 1) {
     restartGame();
   } else {
-    beginLevel(currentLevelIndex + 1);
+    beginStage(currentStageIndex + 1);
   }
 });
 
