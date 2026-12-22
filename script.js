@@ -386,22 +386,34 @@ function drawClock() {
   context.arc(760, 182, 3, 0, Math.PI * 2);
   context.fill();
 
-  context.fillStyle = "#4a3524";
+  context.fillStyle = "#302116";
+  context.fillRect(740, 218, 40, 40);
+  context.strokeStyle = "#a77b49";
+  context.lineWidth = 2;
+  context.strokeRect(740, 218, 40, 40);
+
+  context.save();
+  context.translate(760, 220);
+  context.rotate(Math.sin(Date.now() / 450) * 0.32);
+  context.strokeStyle = "#e0bc79";
+  context.lineWidth = 2;
   context.beginPath();
-  context.moveTo(745, 220);
-  context.lineTo(775, 220);
-  context.lineTo(769, 249);
-  context.lineTo(751, 249);
-  context.closePath();
-  context.fill();
+  context.moveTo(0, 0);
+  context.lineTo(0, 23);
+  context.stroke();
   context.fillStyle = "#bd965d";
   context.beginPath();
-  context.ellipse(760, 236, 9, 13, 0, 0, Math.PI * 2);
+  context.ellipse(0, 25, 7, 9, 0, 0, Math.PI * 2);
   context.fill();
+  context.strokeStyle = "#f0cf88";
+  context.lineWidth = 1.5;
+  context.stroke();
   context.fillStyle = "#f3d48f";
   context.beginPath();
-  context.arc(760, 228, 3, 0, Math.PI * 2);
+  context.arc(0, 25, 2.5, 0, Math.PI * 2);
   context.fill();
+  context.restore();
+
   context.strokeStyle = "#9a7040";
   context.lineWidth = 3;
   context.beginPath();
