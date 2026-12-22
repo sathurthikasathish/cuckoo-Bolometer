@@ -279,6 +279,27 @@ h2 {
   text-shadow: 0 0 14px #f45c477d;
 }
 
+.obstacle-warning {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 9px 10px;
+  border: 1px solid #a34a34;
+  border-left: 3px solid #e08a5e;
+  border-radius: 7px;
+  color: #ffd1a0;
+  background: linear-gradient(135deg, #512b20, #321d18);
+  box-shadow: 0 0 14px #ef704329;
+  font-size: 11px;
+  line-height: 1.45;
+  animation: reveal 220ms ease-out both;
+}
+
+.obstacle-warning[hidden] {
+  display: none;
+}
+
 .found-card {
   padding: 14px 12px 13px;
   border: 1px solid #695136;
@@ -503,7 +524,8 @@ kbd {
   }
 
   .panel-heading,
-  .meter {
+  .meter,
+  .obstacle-warning {
     grid-column: 1 / -1;
   }
 
@@ -561,6 +583,7 @@ kbd {
 
   .found-card,
   .how-to,
+  .obstacle-warning,
   .restart-button {
     grid-column: 1;
   }

@@ -7,6 +7,7 @@ const foundCount = document.getElementById("foundCount");
 const sourceList = document.getElementById("sourceList");
 const sceneMessage = document.getElementById("sceneMessage");
 const winMessage = document.getElementById("winMessage");
+const obstacleWarning = document.getElementById("obstacleWarning");
 
 const room = { width: canvas.width, height: canvas.height };
 const player = {
@@ -43,6 +44,7 @@ let pointer = { x: player.x, y: player.y - 100 };
 let signal = null;
 let lastFrame = 0;
 let aimMode = "mouse";
+let collisionWarningTimer = 0;
 
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
@@ -667,9 +669,10 @@ function updateMovingClocks(deltaTime) {
 }
 
 function resolveClockCollisions() {
-  if (player.jumpHeight > 30) return;
+  if (player.jumpHeight > 30) return false;
 
   const playerRadius = 14;
+  let collided = false;
   clockObstacles.forEach((clock) => {
     let differenceX = player.x - clock.x;
     let differenceY = player.y - clock.y;
@@ -677,6 +680,7 @@ function resolveClockCollisions() {
     const minimumDistance = playerRadius + clock.radius;
 
     if (distance >= minimumDistance) return;
+    collided = true;
     if (distance === 0) {
       differenceX = 1;
       distance = 1;
@@ -694,6 +698,7 @@ function resolveClockCollisions() {
       player.velocityY -= velocityIntoClock * normalY;
     }
   });
+  return collided;
 }
 
 function drawMovingClocks() {
@@ -1045,7 +1050,13 @@ function update(deltaTime) {
   }
 
   updateMovingClocks(deltaTime);
-  resolveClockCollisions();
+  if (resolveClockCollisions()) {
+    collisionWarningTimer = 1.5;
+    obstacleWarning.hidden = false;
+  } else if (collisionWarningTimer > 0) {
+    collisionWarningTimer = Math.max(0, collisionWarningTimer - deltaTime);
+    if (collisionWarningTimer === 0) obstacleWarning.hidden = true;
+  }
 
   const sensorY = player.y - player.jumpHeight;
   if (aimMode === "keyboard") {
@@ -1118,6 +1129,8 @@ document.getElementById("restartButton").addEventListener("click", () => {
   player.velocityY = 0;
   player.jumpHeight = 0;
   player.jumpVelocity = 0;
+  collisionWarningTimer = 0;
+  obstacleWarning.hidden = true;
   pointer = { x: player.x, y: player.y - 100 };
   aimMode = "mouse";
   winMessage.hidden = true;
