@@ -34,6 +34,11 @@ const sources = [
   { x: 550, y: 445, radius: 20, name: "Pocket watch", found: false }
 ];
 
+const clockObstacles = [
+  { baseX: 260, x: 260, y: 290, travel: 105, speed: 0.82, phase: 0, radius: 22 },
+  { baseX: 700, x: 700, y: 290, travel: 120, speed: 0.64, phase: Math.PI, radius: 22 }
+];
+
 let pointer = { x: player.x, y: player.y - 100 };
 let signal = null;
 let lastFrame = 0;
@@ -654,6 +659,114 @@ function drawFurniture() {
   context.stroke();
 }
 
+function updateMovingClocks(deltaTime) {
+  clockObstacles.forEach((clock) => {
+    clock.phase += clock.speed * deltaTime;
+    clock.x = clock.baseX + Math.sin(clock.phase) * clock.travel;
+  });
+}
+
+function resolveClockCollisions() {
+  if (player.jumpHeight > 30) return;
+
+  const playerRadius = 14;
+  clockObstacles.forEach((clock) => {
+    let differenceX = player.x - clock.x;
+    let differenceY = player.y - clock.y;
+    let distance = Math.hypot(differenceX, differenceY);
+    const minimumDistance = playerRadius + clock.radius;
+
+    if (distance >= minimumDistance) return;
+    if (distance === 0) {
+      differenceX = 1;
+      distance = 1;
+    }
+
+    const normalX = differenceX / distance;
+    const normalY = differenceY / distance;
+    const overlap = minimumDistance - distance;
+    player.x = Math.max(28, Math.min(room.width - 28, player.x + normalX * overlap));
+    player.y = Math.max(165, Math.min(room.height - 28, player.y + normalY * overlap));
+
+    const velocityIntoClock = player.velocityX * normalX + player.velocityY * normalY;
+    if (velocityIntoClock < 0) {
+      player.velocityX -= velocityIntoClock * normalX;
+      player.velocityY -= velocityIntoClock * normalY;
+    }
+  });
+}
+
+function drawMovingClocks() {
+  clockObstacles.forEach((clock, index) => {
+    context.save();
+    context.translate(clock.x, clock.y);
+
+    context.fillStyle = "rgba(24, 15, 9, 0.38)";
+    context.beginPath();
+    context.ellipse(0, 22, 23, 6, 0, 0, Math.PI * 2);
+    context.fill();
+
+    context.fillStyle = "#39261a";
+    context.fillRect(-15, -23, 30, 43);
+    context.strokeStyle = "#b68b53";
+    context.lineWidth = 2;
+    context.strokeRect(-15, -23, 30, 43);
+    context.fillStyle = "#805a33";
+    context.beginPath();
+    context.moveTo(-15, -23);
+    context.lineTo(0, -31);
+    context.lineTo(15, -23);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = "#e2cb98";
+    context.beginPath();
+    context.arc(0, -10, 10, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = "#5b3e26";
+    context.lineWidth = 2;
+    context.stroke();
+    context.strokeStyle = "#513721";
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.moveTo(0, -10);
+    context.lineTo(0, -16);
+    context.moveTo(0, -10);
+    context.lineTo(5, -8);
+    context.stroke();
+
+    context.fillStyle = "#251a13";
+    context.fillRect(-7, 3, 14, 15);
+    context.save();
+    context.translate(0, 4);
+    context.rotate(Math.sin(Date.now() / 340 + index) * 0.36);
+    context.strokeStyle = "#d7b16e";
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.moveTo(0, 0);
+    context.lineTo(0, 10);
+    context.stroke();
+    context.fillStyle = "#cb9654";
+    context.beginPath();
+    context.arc(0, 12, 4.5, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
+
+    context.fillStyle = "#251a13";
+    context.beginPath();
+    context.arc(-10, 20, 4, 0, Math.PI * 2);
+    context.arc(10, 20, 4, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = "#d3a562";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.arc(-10, 20, 2, 0, Math.PI * 2);
+    context.arc(10, 20, 2, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
+  });
+}
+
 function drawSensorBeam() {
   const originY = player.y - player.jumpHeight;
   const endX = player.x + Math.cos(player.angle) * sensorRange;
@@ -860,6 +973,7 @@ function draw() {
   drawRoom();
   drawClock();
   drawFurniture();
+  drawMovingClocks();
   drawSensorBeam();
   drawPlayer();
   drawHeatSensor();
@@ -929,6 +1043,9 @@ function update(deltaTime) {
       player.jumpVelocity = 0;
     }
   }
+
+  updateMovingClocks(deltaTime);
+  resolveClockCollisions();
 
   const sensorY = player.y - player.jumpHeight;
   if (aimMode === "keyboard") {
