@@ -85,31 +85,39 @@ function rotateToward(currentAngle, targetAngle, maxStep) {
 function scanForWarmth() {
   signal = null;
   let strongestReading = 18;
+  let nearbyReading = 18;
   const sensorPosition = { x: player.x, y: player.y - player.jumpHeight };
 
   sources.forEach((source) => {
     if (source.found) return;
     const distance = distanceBetween(sensorPosition, source);
+    if (distance >= sensorRange) return;
+
+    const strength = 1 - distance / sensorRange;
+    const reading = 18 + strength * 30;
+    nearbyReading = Math.max(nearbyReading, reading);
     const direction = Math.atan2(source.y - sensorPosition.y, source.x - sensorPosition.x);
     const insideBeam = angleDifference(direction, player.angle) < sensorHalfAngle;
 
-    if (insideBeam && distance < sensorRange) {
-      const strength = 1 - distance / sensorRange;
-      const reading = 18 + strength * 30;
-      if (!signal || reading > strongestReading) {
-        signal = source;
-        strongestReading = reading;
-      }
+    if (insideBeam && reading > strongestReading) {
+      signal = source;
+      strongestReading = reading;
     }
   });
 
-  const reading = signal ? strongestReading : 18;
+  const reading = signal ? strongestReading : nearbyReading;
   let heatLevel = "COLD";
   if (signal) {
     heatLevel = reading >= 38 ? "HOT" : "WARM";
   }
 
   let signalMessage = "COLD · NO SIGNAL";
+  let sceneStatusMessage = "The attic is quiet. Sweep the room for warmth.";
+  if (nearbyReading > 20) {
+    signalMessage = "COLD · HEAT OFF-AXIS";
+    sceneStatusMessage = "The meter senses warmth nearby. Aim the sensor to find it.";
+  }
+
   if (heatLevel === "HOT") {
     signalMessage = "HOT · STRONG SIGNAL";
   } else if (heatLevel === "WARM") {
@@ -123,7 +131,7 @@ function scanForWarmth() {
   signalText.classList.toggle("hot", heatLevel === "HOT");
   sceneMessage.textContent = signal
     ? `${heatLevel === "HOT" ? "A strong" : "A warm"} signal is coming from the ${signal.name.toLowerCase()}.`
-    : "The attic is quiet. Sweep the room for warmth.";
+    : sceneStatusMessage;
 }
 
 function drawRoom() {
