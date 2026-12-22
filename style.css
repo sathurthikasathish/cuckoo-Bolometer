@@ -270,8 +270,13 @@ h2 {
 }
 
 .signal-text.warm {
-  color: #ffbd77;
-  text-shadow: 0 0 12px #f0874770;
+  color: #ffd27b;
+  text-shadow: 0 0 12px #f0ad4770;
+}
+
+.signal-text.hot {
+  color: #ff815f;
+  text-shadow: 0 0 14px #f45c477d;
 }
 
 .found-card {

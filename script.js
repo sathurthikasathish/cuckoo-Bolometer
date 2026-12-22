@@ -104,12 +104,25 @@ function scanForWarmth() {
   });
 
   const reading = signal ? strongestReading : 18;
+  let heatLevel = "COLD";
+  if (signal) {
+    heatLevel = reading >= 38 ? "HOT" : "WARM";
+  }
+
+  let signalMessage = "COLD · NO SIGNAL";
+  if (heatLevel === "HOT") {
+    signalMessage = "HOT · STRONG SIGNAL";
+  } else if (heatLevel === "WARM") {
+    signalMessage = "WARM · SIGNAL DETECTED";
+  }
+
   temperatureDisplay.textContent = `${reading.toFixed(1)}°C`;
   meterFill.style.width = `${Math.max(5, (reading - 18) / 30 * 100)}%`;
-  signalText.textContent = signal ? "WARM SIGNAL · CLICK TO CHECK" : "COLD · NO SIGNAL";
-  signalText.classList.toggle("warm", Boolean(signal));
+  signalText.textContent = signalMessage;
+  signalText.classList.toggle("warm", heatLevel === "WARM");
+  signalText.classList.toggle("hot", heatLevel === "HOT");
   sceneMessage.textContent = signal
-    ? `A warm signal is coming from the ${signal.name.toLowerCase()}.`
+    ? `${heatLevel === "HOT" ? "A strong" : "A warm"} signal is coming from the ${signal.name.toLowerCase()}.`
     : "The attic is quiet. Sweep the room for warmth.";
 }
 
