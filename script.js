@@ -29,6 +29,8 @@ const levelEndScore = document.getElementById("levelEndScore");
 const levelEndMetricLabel = document.getElementById("levelEndMetricLabel");
 const levelEndMetric = document.getElementById("levelEndMetric");
 const levelEndFootnote = document.getElementById("levelEndFootnote");
+const soundToggleButton = document.getElementById("soundToggleButton");
+const AudioContextConstructor = window.AudioContext;
 
 const room = { width: canvas.width, height: canvas.height };
 const player = {
@@ -80,6 +82,15 @@ let collisionWarningTimer = 0;
 let collisionCount = 0;
 let score = 0;
 let gameStarted = false;
+let audioContext = null;
+let masterGain = null;
+let soundEnabled = typeof AudioContextConstructor === "function";
+
+if (!soundEnabled) {
+  soundToggleButton.disabled = true;
+  soundToggleButton.textContent = "Sound unavailable";
+  soundToggleButton.setAttribute("aria-pressed", "false");
+}
 
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
@@ -96,6 +107,67 @@ function resizeCanvas() {
 
   context.setTransform(pixelWidth / room.width, 0, 0, pixelHeight / room.height, 0, 0);
   draw();
+}
+
+function initializeAudio() {
+  if (!soundEnabled) return false;
+  if (!audioContext) {
+    audioContext = new AudioContextConstructor();
+    masterGain = audioContext.createGain();
+    masterGain.gain.value = 0.3;
+    masterGain.connect(audioContext.destination);
+  }
+  if (audioContext.state === "suspended") {
+    audioContext.resume().catch((error) => {
+      console.error("Unable to resume game audio.", error);
+    });
+  }
+  return true;
+}
+
+function playTone(startFrequency, endFrequency, duration, delay = 0, waveform = "sine") {
+  if (!soundEnabled || !audioContext || !masterGain || audioContext.state === "closed") return;
+
+  const startTime = audioContext.currentTime + delay;
+  const oscillator = audioContext.createOscillator();
+  const noteGain = audioContext.createGain();
+  oscillator.type = waveform;
+  oscillator.frequency.setValueAtTime(startFrequency, startTime);
+  oscillator.frequency.exponentialRampToValueAtTime(endFrequency, startTime + duration);
+  noteGain.gain.setValueAtTime(0.0001, startTime);
+  noteGain.gain.exponentialRampToValueAtTime(0.16, startTime + 0.015);
+  noteGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+  oscillator.connect(noteGain);
+  noteGain.connect(masterGain);
+  oscillator.start(startTime);
+  oscillator.stop(startTime + duration + 0.01);
+}
+
+function playSound(effect) {
+  if (!soundEnabled || !audioContext) return;
+
+  if (effect === "start") {
+    playTone(440, 660, 0.14);
+  } else if (effect === "click") {
+    playTone(520, 680, 0.08, 0, "triangle");
+  } else if (effect === "discovery") {
+    playTone(620, 820, 0.13);
+    playTone(820, 1100, 0.16, 0.1);
+  } else if (effect === "collision") {
+    playTone(190, 85, 0.24, 0, "triangle");
+  } else if (effect === "levelComplete") {
+    playTone(520, 650, 0.17);
+    playTone(660, 830, 0.18, 0.13);
+    playTone(790, 1040, 0.24, 0.27);
+  } else if (effect === "victory") {
+    playTone(520, 660, 0.18);
+    playTone(660, 790, 0.18, 0.14);
+    playTone(790, 980, 0.18, 0.28);
+    playTone(980, 1320, 0.32, 0.42);
+  } else if (effect === "gameOver") {
+    playTone(300, 220, 0.22, 0, "triangle");
+    playTone(200, 95, 0.38, 0.2, "triangle");
+  }
 }
 
 function getCanvasPoint(event) {
@@ -1015,11 +1087,38 @@ function drawHeatSensor() {
   context.restore();
 }
 
+function drawHeatSourceEffects() {
+  const pulse = (Math.sin(Date.now() / 190) + 1) / 2;
+  sources.forEach((source) => {
+    const isSignal = source === signal;
+    if (!isSignal && !source.found) return;
+
+    const outerRadius = source.radius + (isSignal ? 9 + pulse * 7 : 6);
+    const glow = context.createRadialGradient(source.x, source.y, source.radius * 0.4, source.x, source.y, outerRadius);
+    glow.addColorStop(0, isSignal ? "rgba(255, 170, 80, 0.28)" : "rgba(255, 218, 137, 0.2)");
+    glow.addColorStop(1, "rgba(255, 184, 89, 0)");
+    context.save();
+    context.globalAlpha = isSignal ? 0.65 + pulse * 0.25 : 0.65;
+    context.fillStyle = glow;
+    context.beginPath();
+    context.arc(source.x, source.y, outerRadius, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = isSignal ? "#ffb46b" : "#ffdf9a";
+    context.lineWidth = isSignal ? 2 : 1.5;
+    context.setLineDash(isSignal ? [4, 3] : []);
+    context.beginPath();
+    context.arc(source.x, source.y, source.radius + 3, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
+  });
+}
+
 function draw() {
   context.clearRect(0, 0, room.width, room.height);
   drawRoom();
   drawClock();
   drawFurniture();
+  drawHeatSourceEffects();
   drawMovingClocks();
   drawSensorBeam();
   drawPlayer();
@@ -1079,6 +1178,7 @@ function beginLevel(levelIndex) {
   updateFoundDisplay();
   scanForWarmth();
   draw();
+  playSound("start");
   canvas.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
@@ -1106,6 +1206,7 @@ function finishLevel() {
     ? "Thank you for exploring the attic."
     : "Your score carries forward. Watch out for the clocks!";
 
+  playSound(isFinalLevel ? "victory" : "levelComplete");
   gameOverScreen.hidden = true;
   levelEndScreen.hidden = false;
   draw();
@@ -1127,6 +1228,7 @@ function collectSignal() {
   if (sources.every((source) => source.found)) {
     finishLevel();
   } else {
+    playSound("discovery");
     sceneMessage.textContent = `You found the ${foundName}! Keep searching the attic.`;
     draw();
   }
@@ -1196,6 +1298,7 @@ function update(deltaTime) {
   if (collisionResult.newCollisions > 0) {
     collisionCount = Math.min(collisionLimit, collisionCount + collisionResult.newCollisions);
     obstacleWarning.textContent = `Clock collision ${collisionCount} of ${collisionLimit}! Jump or steer around the moving clocks.`;
+    playSound(collisionCount >= collisionLimit ? "gameOver" : "collision");
   }
   if (collisionResult.collided) {
     collisionWarningTimer = 1.5;
@@ -1275,7 +1378,10 @@ if ("ResizeObserver" in window) {
   resizeObserver.observe(canvas.parentElement);
 }
 
-playButton.addEventListener("click", () => beginLevel(0));
+playButton.addEventListener("click", () => {
+  initializeAudio();
+  beginLevel(0);
+});
 levelEndButton.addEventListener("click", () => {
   if (currentLevelIndex === levels.length - 1) {
     restartGame();
@@ -1286,6 +1392,18 @@ levelEndButton.addEventListener("click", () => {
 
 document.getElementById("restartButton").addEventListener("click", restartGame);
 gameOverRestartButton.addEventListener("click", restartGame);
+soundToggleButton.addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+  soundToggleButton.textContent = soundEnabled ? "Sound: On" : "Sound: Off";
+  soundToggleButton.setAttribute("aria-pressed", String(soundEnabled));
+  if (!soundEnabled) {
+    if (masterGain) masterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.02);
+    return;
+  }
+  initializeAudio();
+  if (masterGain) masterGain.gain.setTargetAtTime(0.3, audioContext.currentTime, 0.02);
+  playSound("click");
+});
 
 resizeCanvas();
 updateFoundDisplay();

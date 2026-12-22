@@ -727,6 +727,36 @@ kbd {
   outline-offset: 3px;
 }
 
+.sound-toggle {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px solid #72583b;
+  border-radius: 7px;
+  color: #d6c29f;
+  background: linear-gradient(180deg, #33281d, #241d16);
+  font: 600 11px Arial, sans-serif;
+  letter-spacing: .04em;
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
+}
+
+.sound-toggle:hover {
+  border-color: #b18a52;
+  color: #ffe2a6;
+  background: linear-gradient(180deg, #40301f, #2c2118);
+}
+
+.sound-toggle:focus-visible {
+  outline: 2px solid #ffe4a8;
+  outline-offset: 3px;
+}
+
+.sound-toggle:disabled {
+  color: #877a67;
+  cursor: not-allowed;
+}
+
 .footer-note {
   display: flex;
   justify-content: space-between;
@@ -809,7 +839,9 @@ kbd {
 
   .panel-heading,
   .meter,
-  .obstacle-warning {
+  .obstacle-warning,
+  .restart-button,
+  .sound-toggle {
     grid-column: 1 / -1;
   }
 
@@ -893,7 +925,8 @@ kbd {
   .found-card,
   .how-to,
   .obstacle-warning,
-  .restart-button {
+  .restart-button,
+  .sound-toggle {
     grid-column: 1;
   }
 
