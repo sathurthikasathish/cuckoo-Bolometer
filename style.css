@@ -117,6 +117,7 @@ h1 span {
 
 .scene-wrap {
   position: relative;
+  align-self: start;
   min-width: 0;
   overflow: hidden;
   border: 1px solid #86613b;
