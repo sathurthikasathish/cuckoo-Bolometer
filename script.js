@@ -578,32 +578,6 @@ function drawPlayer() {
 
   context.save();
   context.translate(player.x, player.y - player.jumpHeight);
-  context.rotate(player.angle);
-  context.fillStyle = "#49301d";
-  context.strokeStyle = "#241911";
-  context.lineWidth = 2;
-  context.beginPath();
-  context.moveTo(5, -4);
-  context.lineTo(18, -4);
-  context.quadraticCurveTo(21, -4, 21, 0);
-  context.quadraticCurveTo(21, 4, 18, 4);
-  context.lineTo(5, 4);
-  context.closePath();
-  context.fill();
-  context.stroke();
-  context.fillStyle = "#ba8746";
-  context.fillRect(9, -2, 8, 4);
-  context.fillStyle = "#ffe0a0";
-  context.shadowColor = "rgba(255, 205, 119, 0.95)";
-  context.shadowBlur = 14;
-  context.beginPath();
-  context.arc(22, 0, 4, 0, Math.PI * 2);
-  context.fill();
-  context.shadowBlur = 0;
-  context.restore();
-
-  context.save();
-  context.translate(player.x, player.y - player.jumpHeight);
 
   context.fillStyle = "#3b281c";
   context.beginPath();
@@ -724,6 +698,46 @@ function drawPlayer() {
   context.restore();
 }
 
+function drawHeatSensor() {
+  const sensorY = player.y - player.jumpHeight;
+  const lensColor = signal ? "#ff8958" : "#ffe1a0";
+
+  context.save();
+  context.translate(player.x + 4, sensorY - 7);
+  context.fillStyle = "#26383a";
+  context.strokeStyle = "#d8ae68";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.arc(0, 0, 6, 0, Math.PI * 2);
+  context.fill();
+  context.stroke();
+
+  context.rotate(player.angle);
+  context.fillStyle = "#49301d";
+  context.strokeStyle = "#f0c779";
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.moveTo(-3, -4);
+  context.lineTo(14, -4);
+  context.quadraticCurveTo(17, -4, 17, 0);
+  context.quadraticCurveTo(17, 4, 14, 4);
+  context.lineTo(-3, 4);
+  context.closePath();
+  context.fill();
+  context.stroke();
+
+  context.fillStyle = "#c18a48";
+  context.fillRect(2, -2, 9, 4);
+  context.fillStyle = lensColor;
+  context.shadowColor = signal ? "rgba(255, 112, 67, 0.95)" : "rgba(255, 205, 119, 0.85)";
+  context.shadowBlur = signal ? 17 : 10;
+  context.beginPath();
+  context.arc(19, 0, 4, 0, Math.PI * 2);
+  context.fill();
+  context.shadowBlur = 0;
+  context.restore();
+}
+
 function draw() {
   context.clearRect(0, 0, room.width, room.height);
   drawRoom();
@@ -731,6 +745,7 @@ function draw() {
   drawFurniture();
   drawSensorBeam();
   drawPlayer();
+  drawHeatSensor();
 }
 
 function updateFoundDisplay() {
