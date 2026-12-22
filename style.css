@@ -23,6 +23,8 @@ body {
 
 .game-shell { width: min(1190px, 100%); margin: 0 auto; }
 .topbar { display: flex; align-items: flex-end; justify-content: space-between; margin: 0 0 22px; }
+.game-subtitle { margin: 7px 0 0; color: #b6aa95; font-size: 13px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .eyebrow { margin: 0 0 7px; color: var(--gold); font: 500 10px Consolas, monospace; letter-spacing: .17em; }
 h1, h2, h3, p { margin-top: 0; }
 h1 { margin-bottom: 0; font: 700 33px Georgia, serif; letter-spacing: -.03em; }
@@ -45,6 +47,7 @@ h2 { margin: 0; font: 600 19px Georgia, serif; }
 .meter-label, .found-count { display: flex; align-items: center; justify-content: space-between; }
 .meter-label { color: var(--muted); font: 10px Consolas, monospace; letter-spacing: .05em; }
 .meter-label span:last-child { color: #e2d4bd; font-size: 13px; }
+.meter-label output { color: #e2d4bd; font: 13px Consolas, monospace; letter-spacing: 0; }
 .meter-track { height: 7px; margin: 11px 0 8px; overflow: hidden; border-radius: 8px; background: #39352d; }
 .meter-fill { width: 5%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #d6aa59, #f07948); transition: width .18s ease; }
 .signal-text { margin: 0; color: #938b7c; font: 9px Consolas, monospace; letter-spacing: .1em; }
@@ -72,6 +75,7 @@ kbd { display: inline-block; min-width: 17px; margin: 0 1px; padding: 1px 3px; b
 
 @media (max-width: 760px) {
   body { padding: 22px 14px; }
+  .topbar { align-items: flex-start; }
   .game-layout { grid-template-columns: 1fr; }
   .instrument-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
   .panel-heading, .meter { grid-column: 1 / -1; }
@@ -83,6 +87,7 @@ kbd { display: inline-block; min-width: 17px; margin: 0 1px; padding: 1px 3px; b
 @media (max-width: 480px) {
   body { padding: 18px 10px; }
   h1 { font-size: 27px; }
+  .game-subtitle { max-width: 230px; font-size: 12px; line-height: 1.5; }
   .mission { font-size: 11px; }
   .instrument-panel { grid-template-columns: 1fr; }
   .found-card, .how-to, .restart-button { grid-column: 1; }
