@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cuckoo Bolometer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">THE CLOCKMAKER'S WORKSHOP</p>
+        <h1>Cuckoo <span>Bolometer</span></h1>
+      </div>
+      <div class="mission">
+        <span class="mission-dot"></span>
+        <span>Find the hidden heat</span>
+      </div>
+    </header>
+
+    <section class="game-layout" aria-label="Game">
+      <div class="scene-wrap">
+        <canvas id="gameCanvas" width="960" height="600" aria-label="Vintage clockmaker attic. Move with WASD or arrow keys and aim the sensor with your mouse."></canvas>
+        <div class="scene-caption">
+          <span class="caption-icon" aria-hidden="true">⌖</span>
+          <span id="sceneMessage">The attic is quiet. Sweep the room for warmth.</span>
+        </div>
+      </div>
+
+      <aside class="instrument-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">FIELD INSTRUMENT</p>
+            <h2>Heat sensor</h2>
+          </div>
+          <span class="sensor-icon" aria-hidden="true">◉</span>
+        </div>
+
+        <div class="meter">
+          <div class="meter-label">
+            <span>THERMAL READING</span>
+            <span id="temperature">18.0°C</span>
+          </div>
+          <div class="meter-track"><div id="meterFill" class="meter-fill"></div></div>
+          <p id="signalText" class="signal-text">COLD · NO SIGNAL</p>
+        </div>
+
+        <div class="found-card">
+          <div class="found-count">
+            <span class="found-label">WARMTH FOUND</span>
+            <strong><span id="foundCount">0</span><span class="count-divider"> / </span><span id="totalCount">4</span></strong>
+          </div>
+          <div id="sourceList" class="source-list" aria-live="polite">
+            <span class="source-slot">?</span>
+            <span class="source-slot">?</span>
+            <span class="source-slot">?</span>
+            <span class="source-slot">?</span>
+          </div>
+        </div>
+
+        <div class="how-to">
+          <h3>How to explore</h3>
+          <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> to move</p>
+          <p>Point your sensor with the mouse. Follow the glow, then click a warm object.</p>
+        </div>
+
+        <div id="winMessage" class="win-message" hidden>
+          <span aria-hidden="true">✦</span>
+          <div><strong>Every warmth uncovered!</strong><br><span>The old attic can rest easy.</span></div>
+        </div>
+        <button id="restartButton" class="restart-button" type="button">Start over</button>
+      </aside>
+    </section>
+
+    <footer class="footer-note">
+      <span>✦</span> A quiet mystery in the old attic
+      <span class="footer-right">A LITTLE GAME OF WARMTH &amp; WONDER</span>
+    </footer>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
