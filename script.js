@@ -31,7 +31,10 @@ const bolometer = createBolometer({
   y: 432,
 });
 
-// Attic radiant heat sources detected by the bolometer
+// Create two remote bolometer sensor nodes flanking the workbench
+const bolometerNodes = createBolometerNodes();
+
+// Attic radiant heat sources detected by the bolometer and sensor nodes
 const heatSources = [
   { name: "LAMP", x: 526, y: 98, intensity: 1.55, radius: 22 },
   { name: "CANDLE", x: 469, y: 270, intensity: 0.85, radius: 12 },
@@ -112,6 +115,7 @@ function update(dt) {
 
   updateBolometer(bolometer, keys, dt, heatSources);
   updatePlayer(player, keys, dt, BOUNDS);
+  updateBolometerNodes(bolometerNodes, dt, heatSources, player, bolometer);
 }
 
 function render(timeSec) {
@@ -121,11 +125,17 @@ function render(timeSec) {
   // Draw centerpiece swinging brass pendulum
   drawMainPendulum(ctx, mainPendulum);
 
+  // Draw the two remote bolometer sensor nodes behind the player
+  drawBolometerNodes(ctx, bolometerNodes, timeSec);
+
   // Draw animated player character
   drawPlayer(ctx, player, timeSec);
 
   // Draw radiant heat sensor, thermal detection beam, and top-left analog gauge
   drawBolometer(ctx, bolometer, timeSec);
+
+  // Draw compact top-right dual-node telemetry plaque
+  drawBolometerNodesHUD(ctx, bolometerNodes);
 }
 
 // Main game loop
