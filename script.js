@@ -15,6 +15,16 @@ const BOUNDS = {
   maxY: HEIGHT - 48,
 };
 
+// Create the centerpiece swinging attic pendulum aligned beneath the ridge beam
+const mainPendulum = createMainPendulum({
+  pivotX: 405,
+  pivotY: 16,
+  length: 198,
+  bobRadius: 24,
+  maxAngle: 0.46,
+  period: 2.2,
+});
+
 // Create the clockmaker player character
 const player = createPlayer(WIDTH / 2, HEIGHT - 76);
 
@@ -39,12 +49,16 @@ window.addEventListener("blur", () => {
 });
 
 function update(dt) {
+  updateMainPendulum(mainPendulum, dt);
   updatePlayer(player, keys, dt, BOUNDS);
 }
 
 function render(timeSec) {
   // Draw animated vintage clockmaker attic background
   drawAtticBackground(ctx, timeSec);
+
+  // Draw centerpiece swinging brass pendulum
+  drawMainPendulum(ctx, mainPendulum);
 
   // Draw animated player character
   drawPlayer(ctx, player, timeSec);
