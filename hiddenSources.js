@@ -37,20 +37,28 @@ function hiddenAngleDiff(a, b) {
   return d;
 }
 
-function updateHiddenHeatSources(sources, dt, bolometer) {
+function updateHiddenHeatSources(sources, dt, sensors) {
+  const sensorList = Array.isArray(sensors) ? sensors : [sensors];
   for (const src of sources) {
-    // 1. Check whether the bolometer's rotating cone currently covers this source
-    const dx = src.x - bolometer.x;
-    const dy = src.y - bolometer.y;
-    const dist = Math.hypot(dx, dy);
-    const srcAngle = Math.atan2(dy, dx);
-    const angleDiff = Math.abs(hiddenAngleDiff(srcAngle, bolometer.angle));
-    const effectiveHalfCone = bolometer.halfCone + Math.atan2(src.radius * 0.55, Math.max(1, dist));
+    // 1. Check whether any active bolometer sensor cone covers this source
+    let bestBeam = 0;
+    for (const bolometer of sensorList) {
+      const dx = src.x - bolometer.x;
+      const dy = src.y - bolometer.y;
+      const dist = Math.hypot(dx, dy);
+      const srcAngle = Math.atan2(dy, dx);
+      const angleDiff = Math.abs(hiddenAngleDiff(srcAngle, bolometer.angle));
+      const effectiveHalfCone = bolometer.halfCone + Math.atan2(src.radius * 0.55, Math.max(1, dist));
 
-    if (dist > 10 && dist <= bolometer.range + src.radius && angleDiff <= effectiveHalfCone) {
-      const align = Math.cos((angleDiff / effectiveHalfCone) * (Math.PI / 2));
+      if (dist > 10 && dist <= bolometer.range + src.radius && angleDiff <= effectiveHalfCone) {
+        const align = Math.cos((angleDiff / effectiveHalfCone) * (Math.PI / 2));
+        bestBeam = Math.max(bestBeam, align * align);
+      }
+    }
+
+    if (bestBeam > 0) {
       src.inBeam = true;
-      src.beamStrength = Math.max(0, align * align);
+      src.beamStrength = bestBeam;
     } else {
       src.inBeam = false;
       src.beamStrength = 0;

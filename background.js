@@ -467,38 +467,6 @@ function drawCuckooClockCabinet(ctx, cx, cy) {
   drawRoundedRect(ctx, cx - 50, cy - 60, 106, 128, 6);
   ctx.fill();
 
-  // Chains (behind bottom edge)
-  ctx.strokeStyle = "#6e5c42";
-  ctx.lineWidth = 1.6;
-  ctx.setLineDash([2, 2]);
-  for (const ox of [-22, 0, 22]) {
-    ctx.beginPath();
-    ctx.moveTo(cx + ox, cy + 56);
-    ctx.lineTo(cx + ox, cy + (ox === 0 ? 132 : 112));
-    ctx.stroke();
-  }
-  ctx.setLineDash([]);
-
-  // Pine cone weights
-  const drawPineCone = (wx, wy) => {
-    ctx.fillStyle = "#4d2f18";
-    ctx.beginPath();
-    ctx.ellipse(wx, wy, 5.5, 11, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#2b1709";
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.strokeStyle = "#8a5c32";
-    ctx.beginPath();
-    ctx.moveTo(wx - 4, wy - 4);
-    ctx.lineTo(wx + 4, wy - 1);
-    ctx.moveTo(wx - 4, wy + 2);
-    ctx.lineTo(wx + 4, wy + 5);
-    ctx.stroke();
-  };
-  drawPineCone(cx - 22, cy + 122);
-  drawPineCone(cx + 22, cy + 114);
-
   // Main wooden chalet body
   const bodyGrad = ctx.createLinearGradient(cx - 46, cy, cx + 46, cy);
   bodyGrad.addColorStop(0, "#3b2212");
@@ -1089,6 +1057,46 @@ function initAtticBackground(width, height) {
   initDustMotes(width, height);
 }
 
+function drawAnimatedCuckooWeights(ctx, cx, cy, timeSec) {
+  // Three independent weight trains with distinct moving intervals (2.6s, 4.1s, 6.3s)
+  const weights = [
+    { ox: -22, period: 2.6, phase: 0.0, baseLen: 64, travel: 22 },
+    { ox: 0, period: 4.1, phase: 1.4, baseLen: 72, travel: 26 },
+    { ox: 22, period: 6.3, phase: 2.8, baseLen: 60, travel: 20 },
+  ];
+
+  for (const w of weights) {
+    const wave = 0.5 - 0.5 * Math.cos((timeSec / w.period) * Math.PI * 2 + w.phase);
+    const wy = cy + 56 + w.baseLen + wave * w.travel;
+
+    // Brass chain
+    ctx.strokeStyle = "#6e5c42";
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([2, 2]);
+    ctx.beginPath();
+    ctx.moveTo(cx + w.ox, cy + 56);
+    ctx.lineTo(cx + w.ox, wy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Pine-cone weight
+    ctx.fillStyle = "#4d2f18";
+    ctx.beginPath();
+    ctx.ellipse(cx + w.ox, wy, 5.5, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#2b1709";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.strokeStyle = "#8a5c32";
+    ctx.beginPath();
+    ctx.moveTo(cx + w.ox - 4, wy - 4);
+    ctx.lineTo(cx + w.ox + 4, wy - 1);
+    ctx.moveTo(cx + w.ox - 4, wy + 2);
+    ctx.lineTo(cx + w.ox + 4, wy + 5);
+    ctx.stroke();
+  }
+}
+
 function drawAtticBackground(ctx, timeSec) {
   const width = BG_STATIC.width;
   const height = BG_STATIC.height;
@@ -1102,6 +1110,9 @@ function drawAtticBackground(ctx, timeSec) {
   drawBrassGear(ctx, 588, 288, 30, 14, -timeSec * 0.22, "#8f6829");
   drawBrassGear(ctx, 548, 314, 21, 10, timeSec * (0.22 * 14) / 10 + 0.2, "#bf9448");
   drawBrassGear(ctx, 578, 338, 14, 8, -timeSec * (0.22 * 14) / 8 + 0.1, "#7d5922");
+
+  // Animated cuckoo clock pine-cone weights moving at different intervals
+  drawAnimatedCuckooWeights(ctx, 228, 186, timeSec);
 
   // Animated swinging pendulums
   drawPendulum(ctx, 228, 238, 74, 8, Math.sin(timeSec * 3.1) * 0.17, "#6e421f", true);

@@ -32,11 +32,25 @@ const mainPendulum = createMainPendulum({
   period: 2.2,
 });
 
-// Create the vintage brass radiant heat sensor (bolometer) mounted on the workbench
-const bolometer = createBolometer({
-  x: 405,
-  y: 432,
-});
+// Create two independently controllable radiant heat sensors on the workbench
+const bolometers = [
+  createBolometer({
+    id: "S1",
+    x: 290,
+    y: 432,
+    startAngle: -Math.PI / 2 - 0.25,
+    ccwKeys: ["q"],
+    cwKeys: ["e"],
+  }),
+  createBolometer({
+    id: "S2",
+    x: 520,
+    y: 432,
+    startAngle: -Math.PI / 2 + 0.25,
+    ccwKeys: ["j", "["],
+    cwKeys: ["l", "]"],
+  }),
+];
 
 // Create hidden radiant heat sources revealed by sweeping the bolometer beam across them
 const hiddenHeatSources = createHiddenHeatSources();
@@ -79,9 +93,11 @@ window.addEventListener("keydown", (event) => {
   if (key === "r" && !event.repeat) {
     resetHiddenHeatSources(hiddenHeatSources);
     resetGameState(gameState);
-    bolometer.peakReading = 0;
-    bolometer.targetAngle = null;
-    bolometer.angularVelocity = 0;
+    for (const b of bolometers) {
+      b.peakReading = 0;
+      b.targetAngle = null;
+      b.angularVelocity = 0;
+    }
     gameAudio.lastWarningSec = -1;
   }
   if (key === "m" && !event.repeat) {
@@ -100,11 +116,11 @@ window.addEventListener("keyup", (event) => {
 // Clear stuck keys and drag state when tab/window loses focus
 window.addEventListener("blur", () => {
   keys.clear();
-  isDraggingBolometer = false;
+  activeDragSensor = null;
 });
 
-// Optional pointer drag & wheel controls for rotating the bolometer
-let isDraggingBolometer = false;
+// Optional pointer drag controls for aiming the nearest bolometer sensor
+let activeDragSensor = null;
 
 function getCanvasPointerPos(event) {
   const rect = canvas.getBoundingClientRect();
@@ -119,39 +135,28 @@ canvas.addEventListener("pointerdown", (event) => {
   if (gameState.status !== "playing") {
     resetHiddenHeatSources(hiddenHeatSources);
     resetGameState(gameState);
-    bolometer.peakReading = 0;
-    bolometer.targetAngle = null;
-    bolometer.angularVelocity = 0;
+    for (const b of bolometers) {
+      b.peakReading = 0;
+      b.targetAngle = null;
+      b.angularVelocity = 0;
+    }
     gameAudio.lastWarningSec = -1;
     return;
   }
-  isDraggingBolometer = true;
   const pos = getCanvasPointerPos(event);
-  aimBolometerAt(bolometer, pos.x, pos.y);
+  activeDragSensor = pos.x < WIDTH / 2 ? bolometers[0] : bolometers[1];
+  aimBolometerAt(activeDragSensor, pos.x, pos.y);
 });
 
 window.addEventListener("pointermove", (event) => {
-  if (!isDraggingBolometer) return;
+  if (!activeDragSensor) return;
   const pos = getCanvasPointerPos(event);
-  aimBolometerAt(bolometer, pos.x, pos.y);
+  aimBolometerAt(activeDragSensor, pos.x, pos.y);
 });
 
 window.addEventListener("pointerup", () => {
-  isDraggingBolometer = false;
+  activeDragSensor = null;
 });
-
-canvas.addEventListener(
-  "wheel",
-  (event) => {
-    event.preventDefault();
-    const delta = Math.sign(event.deltaY) * 0.06;
-    bolometer.targetAngle = Math.max(
-      bolometer.minAngle,
-      Math.min(bolometer.maxAngle, (bolometer.targetAngle ?? bolometer.angle) + delta)
-    );
-  },
-  { passive: false }
-);
 
 function update(dt) {
   updateThermalCycle(thermalCycle, dt);
@@ -170,10 +175,12 @@ function update(dt) {
   pendulumSrc.y = mainPendulum.bobY;
 
   if (gameState.status === "playing") {
-    updateHiddenHeatSources(hiddenHeatSources, dt, bolometer);
-    updateBolometer(bolometer, keys, dt, allHeatSources, thermalCycle);
+    updateHiddenHeatSources(hiddenHeatSources, dt, bolometers);
+    for (const b of bolometers) {
+      updateBolometer(b, keys, dt, allHeatSources, thermalCycle);
+    }
     updatePlayer(player, keys, dt, BOUNDS);
-    updateBolometerNodes(bolometerNodes, dt, allHeatSources, player, bolometer, thermalCycle);
+    updateBolometerNodes(bolometerNodes, dt, allHeatSources, player, bolometers, thermalCycle);
     updateGameState(gameState, dt, hiddenHeatSources, gameAudio);
   }
 }
@@ -188,14 +195,18 @@ function render(timeSec) {
   // Draw hidden heat sources as they are revealed by the sensor
   drawHiddenHeatSources(ctx, hiddenHeatSources, timeSec, thermalCycle);
 
-  // Draw the two remote bolometer sensor nodes behind the player
+  // Draw the remote bolometer sensor nodes behind the player
   drawBolometerNodes(ctx, bolometerNodes, timeSec);
 
   // Draw animated player character
   drawPlayer(ctx, player, timeSec);
 
-  // Draw radiant heat sensor, thermal detection beam, and top-left analog gauge
-  drawBolometer(ctx, bolometer, timeSec);
+  // Draw both radiant heat sensors and top-left analog gauge (showing strongest reading)
+  for (const b of bolometers) {
+    drawBolometer(ctx, b, timeSec);
+  }
+  const primaryGaugeBolo = bolometers[0].reading >= bolometers[1].reading ? bolometers[0] : bolometers[1];
+  drawBolometerGauge(ctx, 72, 66, 36, primaryGaugeBolo);
 
   // Draw thermal expansion/contraction atmosphere overlay & left-wall mercury thermometer
   drawThermalAtmosphere(ctx, thermalCycle, timeSec, WIDTH, HEIGHT);

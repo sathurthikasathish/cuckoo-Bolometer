@@ -108,26 +108,30 @@ function updateBolometerNodes(nodes, dt, heatSources, player, mainBolometer, the
 
     // 3. Main rotating bolometer beam resonance detection (aimed at glass bulb)
     let beamIntensity = 0;
-    if (mainBolometer) {
+    const sensorList = Array.isArray(mainBolometer) ? mainBolometer : (mainBolometer ? [mainBolometer] : []);
+    for (const sensor of sensorList) {
       const bulbY = node.y - 26;
-      const bx = node.x - mainBolometer.x;
-      const by = bulbY - mainBolometer.y;
+      const bx = node.x - sensor.x;
+      const by = bulbY - sensor.y;
       const distB = Math.hypot(bx, by);
-      if (distB > 10 && distB < mainBolometer.range) {
+      if (distB > 10 && distB < sensor.range) {
         const angleToNode = Math.atan2(by, bx);
-        const diff = Math.abs(wrapAngleDiff(angleToNode, mainBolometer.angle));
-        const accept = mainBolometer.halfCone + 0.14;
+        const diff = Math.abs(wrapAngleDiff(angleToNode, sensor.angle));
+        const accept = sensor.halfCone + 0.14;
         if (diff < accept) {
           const align = Math.cos((diff / accept) * (Math.PI / 2));
-          beamIntensity = align * align;
-          const contrib = beamIntensity * 0.58;
+          const sBeam = align * align;
+          if (sBeam > beamIntensity) {
+            beamIntensity = sBeam;
+          }
+          const contrib = sBeam * 0.58;
           totalHeat += contrib;
           if (contrib > bestStrength) {
             bestStrength = contrib;
             bestTarget = {
-              name: "SENSOR",
-              x: mainBolometer.x,
-              y: mainBolometer.y,
+              name: sensor.id || "SENSOR",
+              x: sensor.x,
+              y: sensor.y,
               strength: contrib,
             };
           }

@@ -2,6 +2,7 @@
 // infrared/amber detection cone, thermal source lock highlights, and analog heat gauge.
 
 function createBolometer({
+  id = "S1",
   x = 405,
   y = 434,
   minAngle = -Math.PI + 0.16, // ~ -171 deg (left-up)
@@ -9,8 +10,11 @@ function createBolometer({
   startAngle = -Math.PI / 2 - 0.12,
   range = 445,
   halfCone = 0.2,             // ~11.5 deg half-angle beam cone
+  ccwKeys = ["q"],
+  cwKeys = ["e"],
 } = {}) {
   return {
+    id,
     x,
     y,
     angle: startAngle,
@@ -24,6 +28,8 @@ function createBolometer({
     range,
     baseHalfCone: halfCone,
     halfCone,
+    ccwKeys,
+    cwKeys,
     targetAngle: null,    // set when dragging with mouse
     reading: 0,           // smoothed 0..1 radiant heat intensity
     peakReading: 0,
@@ -45,10 +51,10 @@ function updateBolometer(bolo, keys, dt, heatSources, thermal = null) {
   bolo.range = bolo.baseRange + tn * 32;
   bolo.halfCone = bolo.baseHalfCone + tn * 0.035;
 
-  // 1. Rotation input (Q/E, J/L, or [ / ] — conflict-free with WASD & Arrows)
+  // 1. Rotation input using this sensor's assigned keys
   let rotInput = 0;
-  if (keys.has("q") || keys.has("j") || keys.has("[")) rotInput -= 1;
-  if (keys.has("e") || keys.has("l") || keys.has("]")) rotInput += 1;
+  if (bolo.ccwKeys.some((k) => keys.has(k))) rotInput -= 1;
+  if (bolo.cwKeys.some((k) => keys.has(k))) rotInput += 1;
 
   if (rotInput !== 0) {
     bolo.targetAngle = null; // keyboard takes priority over previous drag target
@@ -324,10 +330,13 @@ function drawBolometer(ctx, bolo, timeSec) {
   ctx.fill();
   ctx.stroke();
 
-  ctx.restore();
+  // Sensor ID stamp on plinth
+  ctx.fillStyle = "#f2d89b";
+  ctx.font = "bold 7px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText(bolo.id, 0, 19);
 
-  // 4. Compact vintage brass analog heat gauge in top-left dark attic corner
-  drawBolometerGauge(ctx, 72, 66, 36, bolo);
+  ctx.restore();
 }
 
 function drawBolometerGauge(ctx, cx, cy, r, bolo) {
