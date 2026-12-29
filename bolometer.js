@@ -20,7 +20,9 @@ function createBolometer({
     rotDecel: 9.0,        // rad/s^2
     minAngle,
     maxAngle,
+    baseRange: range,
     range,
+    baseHalfCone: halfCone,
     halfCone,
     targetAngle: null,    // set when dragging with mouse
     reading: 0,           // smoothed 0..1 radiant heat intensity
@@ -37,7 +39,12 @@ function normalizeAngleDiff(a, b) {
   return d;
 }
 
-function updateBolometer(bolo, keys, dt, heatSources) {
+function updateBolometer(bolo, keys, dt, heatSources, thermal = null) {
+  // Thermal expansion/contraction gently widens or sharpens the sensor cone
+  const tn = thermal ? thermal.normalized : 0;
+  bolo.range = bolo.baseRange + tn * 32;
+  bolo.halfCone = bolo.baseHalfCone + tn * 0.035;
+
   // 1. Rotation input (Q/E, J/L, or [ / ] — conflict-free with WASD & Arrows)
   let rotInput = 0;
   if (keys.has("q") || keys.has("j") || keys.has("[")) rotInput -= 1;

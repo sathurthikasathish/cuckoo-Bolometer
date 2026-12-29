@@ -15,6 +15,13 @@ const BOUNDS = {
   maxY: HEIGHT - 48,
 };
 
+// Create the attic temperature expansion & contraction cycle
+const thermalCycle = createThermalCycle({
+  minTempC: 14,
+  maxTempC: 38,
+  period: 14,
+});
+
 // Create the centerpiece swinging attic pendulum aligned beneath the ridge beam
 const mainPendulum = createMainPendulum({
   pivotX: 405,
@@ -61,6 +68,9 @@ window.addEventListener("keydown", (event) => {
   }
   if (key === "r" && !event.repeat) {
     resetHiddenHeatSources(hiddenHeatSources);
+  }
+  if (key === "t" && !event.repeat) {
+    thermalCycle.paused = !thermalCycle.paused;
   }
   keys.add(key);
 });
@@ -115,7 +125,8 @@ canvas.addEventListener(
 );
 
 function update(dt) {
-  updateMainPendulum(mainPendulum, dt);
+  updateThermalCycle(thermalCycle, dt);
+  updateMainPendulum(mainPendulum, dt, thermalCycle);
 
   // Sync moving pendulum heat signature
   const pendulumSrc = baseHeatSources[3];
@@ -123,9 +134,9 @@ function update(dt) {
   pendulumSrc.y = mainPendulum.bobY;
 
   updateHiddenHeatSources(hiddenHeatSources, dt, bolometer);
-  updateBolometer(bolometer, keys, dt, allHeatSources);
+  updateBolometer(bolometer, keys, dt, allHeatSources, thermalCycle);
   updatePlayer(player, keys, dt, BOUNDS);
-  updateBolometerNodes(bolometerNodes, dt, allHeatSources, player, bolometer);
+  updateBolometerNodes(bolometerNodes, dt, allHeatSources, player, bolometer, thermalCycle);
 }
 
 function render(timeSec) {
@@ -136,7 +147,7 @@ function render(timeSec) {
   drawMainPendulum(ctx, mainPendulum);
 
   // Draw hidden heat sources as they are revealed by the sensor
-  drawHiddenHeatSources(ctx, hiddenHeatSources, timeSec);
+  drawHiddenHeatSources(ctx, hiddenHeatSources, timeSec, thermalCycle);
 
   // Draw the two remote bolometer sensor nodes behind the player
   drawBolometerNodes(ctx, bolometerNodes, timeSec);
@@ -146,6 +157,10 @@ function render(timeSec) {
 
   // Draw radiant heat sensor, thermal detection beam, and top-left analog gauge
   drawBolometer(ctx, bolometer, timeSec);
+
+  // Draw thermal expansion/contraction atmosphere overlay & left-wall mercury thermometer
+  drawThermalAtmosphere(ctx, thermalCycle, timeSec, WIDTH, HEIGHT);
+  drawThermalThermometer(ctx, thermalCycle);
 
   // Draw compact top-right dual-node telemetry plaque and workbench discovery counter
   drawBolometerNodesHUD(ctx, bolometerNodes);

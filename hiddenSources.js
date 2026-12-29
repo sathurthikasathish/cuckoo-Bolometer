@@ -149,14 +149,15 @@ function resetHiddenHeatSources(sources) {
   }
 }
 
-function drawHiddenHeatSources(ctx, sources, timeSec) {
+function drawHiddenHeatSources(ctx, sources, timeSec, thermal = null) {
+  const expScale = thermal ? 1 + thermal.normalized * 0.24 : 1;
   for (const src of sources) {
     if (src.reveal <= 0.01 && src.flash <= 0.01 && src.sparks.length === 0) {
       continue;
     }
 
     const alpha = src.reveal;
-    const pulse = 1 + Math.sin(timeSec * 5.2 + src.x * 0.05) * 0.1;
+    const pulse = (1 + Math.sin(timeSec * 5.2 + src.x * 0.05) * 0.1) * expScale;
 
     ctx.save();
     ctx.globalCompositeOperation = "screen";
@@ -174,7 +175,7 @@ function drawHiddenHeatSources(ctx, sources, timeSec) {
     ctx.fill();
 
     // Orbiting vintage brass reticle ring & lock progress arc
-    const ringR = src.radius + 6;
+    const ringR = (src.radius + 6) * (0.9 + expScale * 0.1);
     if (!src.discovered && src.reveal > 0.02) {
       // Scanning progress arc filling up as the player holds the sensor on target
       ctx.strokeStyle = `rgba(255, 224, 128, ${0.4 + alpha * 0.55})`;

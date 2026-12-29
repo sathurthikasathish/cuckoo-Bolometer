@@ -27,9 +27,10 @@ function makeBolometerNode({ id, label, x, y, detectionRadius }) {
     label,
     x,
     y,
+    baseDetectionRadius: detectionRadius,
     detectionRadius,
     heat: 0,           // smoothed 0..1 normalized heat level
-    temperatureC: 21,  // displayed ambient-to-peak temperature (21°C - 96°C)
+    temperatureC: 21,  // displayed ambient-to-peak temperature (ambient follows thermal cycle)
     status: "IDLE",    // "IDLE" | "WARM" | "HOT"
     pulsePhase: id === "I" ? 0 : Math.PI,
     strongestTarget: null, // { name, x, y, strength }
@@ -44,8 +45,12 @@ function wrapAngleDiff(a, b) {
   return d;
 }
 
-function updateBolometerNodes(nodes, dt, heatSources, player, mainBolometer) {
+function updateBolometerNodes(nodes, dt, heatSources, player, mainBolometer, thermal = null) {
+  const ambientC = thermal ? thermal.tempC : 21;
+  const radiusScale = thermal ? 1 + thermal.normalized * 0.14 : 1;
+
   for (const node of nodes) {
+    node.detectionRadius = node.baseDetectionRadius * radiusScale;
     let totalHeat = 0;
     let bestStrength = 0;
     let bestTarget = null;
@@ -122,7 +127,7 @@ function updateBolometerNodes(nodes, dt, heatSources, player, mainBolometer) {
     const clampedTarget = Math.min(1, totalHeat);
     const rate = clampedTarget > node.heat ? 5.2 : 2.6;
     node.heat += (clampedTarget - node.heat) * Math.min(1, dt * rate);
-    node.temperatureC = Math.round(21 + node.heat * 75);
+    node.temperatureC = Math.round(ambientC + node.heat * 68);
 
     // Status threshold classification
     if (node.heat >= 0.62) {

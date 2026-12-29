@@ -13,21 +13,33 @@ function createMainPendulum({
   const p = {
     pivotX,
     pivotY,
+    baseLength: length,
     length,
+    baseBobRadius: bobRadius,
     bobRadius,
     maxAngle,
+    baseOmega: omega,
     omega,
     phase: 0,
     angle: 0,
     angularVelocity: maxAngle * omega,
     bobX: pivotX,
     bobY: pivotY + length,
+    thermalNorm: 0,
     trail: [],
   };
   return p;
 }
 
-function updateMainPendulum(pendulum, dt) {
+function updateMainPendulum(pendulum, dt, thermal = null) {
+  // Real horology effect: brass rod expands (lengthens & slows) when warm,
+  // and contracts (shortens & speeds up) when cool.
+  const n = thermal ? thermal.normalized : 0;
+  pendulum.thermalNorm = n;
+  pendulum.length = pendulum.baseLength + n * 17;
+  pendulum.bobRadius = pendulum.baseBobRadius + n * 3.2;
+  pendulum.omega = pendulum.baseOmega / Math.sqrt(pendulum.length / pendulum.baseLength);
+
   // Continuous smooth harmonic oscillation (never stops or drifts)
   pendulum.phase += pendulum.omega * dt;
   pendulum.angle = pendulum.maxAngle * Math.sin(pendulum.phase);
