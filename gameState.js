@@ -14,6 +14,10 @@ function createGameState({
     timeBonus: 0,
     pointsPerDiscovery,
     timeBonusPerSec,
+    combo: 0,
+    comboTimer: 0,
+    comboWindow: 10, // seconds to chain next discovery for multiplier
+    detectionProgress: 0, // 0..1 average reveal across all hidden sources
     status: "playing", // "playing" | "won" | "lost"
     foundCount: 0,
     totalCount: 5,
@@ -26,6 +30,9 @@ function resetGameState(state) {
   state.timeLeft = state.timeLimit;
   state.score = 0;
   state.timeBonus = 0;
+  state.combo = 0;
+  state.comboTimer = 0;
+  state.detectionProgress = 0;
   state.status = "playing";
   state.foundCount = 0;
   state.prevDiscovered.clear();
@@ -38,14 +45,27 @@ function updateGameState(state, dt, hiddenSources, audio = null) {
   }
   if (state.status !== "playing") return;
 
-  // Award points for newly discovered hidden heat sources
+  // Decay combo window timer
+  if (state.comboTimer > 0) {
+    state.comboTimer = Math.max(0, state.comboTimer - dt);
+    if (state.comboTimer === 0) {
+      state.combo = 0;
+    }
+  }
+
+  // Track overall heat detection progress & award combo/triangulation points
   let found = 0;
+  let revealSum = 0;
   for (const src of hiddenSources) {
+    revealSum += src.discovered ? 1 : src.reveal;
     if (src.discovered) {
       found += 1;
       if (!state.prevDiscovered.has(src.name)) {
         state.prevDiscovered.add(src.name);
-        state.score += state.pointsPerDiscovery;
+        state.combo = state.comboTimer > 0 ? Math.min(5, state.combo + 1) : 1;
+        state.comboTimer = state.comboWindow;
+        const triBonus = src.triangulated ? 100 : 0;
+        state.score += state.pointsPerDiscovery * state.combo + triBonus;
         state.scorePop = 1;
         if (audio) playDiscoveryChime(audio, found);
       }
@@ -53,6 +73,7 @@ function updateGameState(state, dt, hiddenSources, audio = null) {
   }
   state.foundCount = found;
   state.totalCount = hiddenSources.length;
+  state.detectionProgress = hiddenSources.length > 0 ? revealSum / hiddenSources.length : 0;
 
   // Win condition: all hidden heat sources found before time expires
   if (found >= hiddenSources.length) {
@@ -81,12 +102,14 @@ function updateGameState(state, dt, hiddenSources, audio = null) {
 
 function drawScoreTimerHUD(ctx, state, timeSec) {
   const x = 132;
-  const y = 16;
-  const w = 166;
-  const h = 44;
+  const y = 14;
+  const w = 178;
+  const h = 58;
 
   const lowTime = state.status === "playing" && state.timeLeft <= 10;
   const pulse = lowTime ? 0.65 + Math.sin(timeSec * 9) * 0.35 : 1;
+  const timeFrac = Math.max(0, Math.min(1, state.timeLeft / state.timeLimit));
+  const detPct = Math.round(state.detectionProgress * 100);
 
   ctx.save();
   // Drop shadow
@@ -104,25 +127,50 @@ function drawScoreTimerHUD(ctx, state, timeSec) {
   ctx.fill();
   ctx.stroke();
 
-  // Top row: Level & Score
-  ctx.font = "bold 9px Georgia, serif";
+  // Row 1: Level, Combo Badge, Score
+  ctx.font = "bold 8.5px Georgia, serif";
   ctx.textAlign = "left";
   ctx.fillStyle = "#e6c072";
-  ctx.fillText(`LVL ${state.level}`, x + 12, y + 17);
+  const comboTxt = state.combo > 1 ? ` ×${state.combo}` : "";
+  ctx.fillText(`LVL ${state.level}${comboTxt}`, x + 10, y + 15);
 
   ctx.textAlign = "right";
   ctx.fillStyle = state.scorePop > 0.1 ? "#ffe28a" : "#ebd8b7";
-  ctx.fillText(`SCORE  ${String(state.score).padStart(4, "0")}`, x + w - 12, y + 17);
+  ctx.fillText(`SCORE ${String(state.score).padStart(4, "0")}`, x + w - 10, y + 15);
 
-  // Bottom row: Countdown Timer
+  // Row 2: Countdown Timer + depletion bar
   ctx.textAlign = "left";
+  ctx.font = "bold 7.5px Georgia, serif";
   ctx.fillStyle = "#a8906d";
-  ctx.fillText("TIME", x + 12, y + 34);
+  ctx.fillText("TIME", x + 10, y + 31);
+
+  const barX = x + 44;
+  const barW = 84;
+  ctx.fillStyle = "#140b06";
+  ctx.fillRect(barX, y + 24, barW, 7);
+  ctx.fillStyle = lowTime ? "#ff5c38" : timeFrac < 0.35 ? "#e09a36" : "#6ec2ab";
+  ctx.fillRect(barX + 1, y + 25, Math.max(0, (barW - 2) * timeFrac), 5);
 
   ctx.textAlign = "right";
-  ctx.font = "bold 11px Georgia, serif";
+  ctx.font = "bold 9.5px Georgia, serif";
   ctx.fillStyle = lowTime ? `rgba(255, 118, 82, ${pulse})` : "#ffe28a";
-  ctx.fillText(`${state.timeLeft.toFixed(1)}s`, x + w - 12, y + 34);
+  ctx.fillText(`${state.timeLeft.toFixed(1)}s`, x + w - 10, y + 31);
+
+  // Row 3: Heat Detection Progress bar
+  ctx.textAlign = "left";
+  ctx.font = "bold 7.5px Georgia, serif";
+  ctx.fillStyle = "#a8906d";
+  ctx.fillText("HEAT", x + 10, y + 47);
+
+  ctx.fillStyle = "#140b06";
+  ctx.fillRect(barX, y + 40, barW, 7);
+  ctx.fillStyle = detPct >= 80 ? "#ffe28a" : "#e69a3c";
+  ctx.fillRect(barX + 1, y + 41, Math.max(0, (barW - 2) * state.detectionProgress), 5);
+
+  ctx.textAlign = "right";
+  ctx.font = "bold 8.5px Georgia, serif";
+  ctx.fillStyle = "#f2d89b";
+  ctx.fillText(`${detPct}%`, x + w - 10, y + 47);
 
   ctx.restore();
 }
