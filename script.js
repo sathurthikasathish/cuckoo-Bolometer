@@ -4,6 +4,9 @@ const ctx = canvas.getContext("2d");
 const WIDTH = canvas.width;
 const HEIGHT = canvas.height;
 
+// Pre-render static vintage attic background
+initAtticBackground(WIDTH, HEIGHT);
+
 // Input state
 const keys = new Set();
 
@@ -19,13 +22,12 @@ window.addEventListener("keyup", (event) => {
   keys.delete(event.key.toLowerCase());
 });
 
-// Starter game state
+// Starter player token styled to match the vintage brass attic palette
 const player = {
   x: WIDTH / 2,
-  y: HEIGHT / 2,
-  size: 28,
+  y: HEIGHT - 84,
+  size: 26,
   speed: 240, // pixels per second
-  color: "#4f8cff",
 };
 
 function update(dt) {
@@ -53,29 +55,22 @@ function update(dt) {
   player.y = Math.max(half, Math.min(HEIGHT - half, player.y));
 }
 
-function render() {
-  // Clear canvas
-  ctx.clearRect(0, 0, WIDTH, HEIGHT);
+function render(timeSec) {
+  // Draw animated vintage clockmaker attic background
+  drawAtticBackground(ctx, timeSec);
 
-  // Subtle background grid
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.04)";
-  ctx.lineWidth = 1;
-  const gridSize = 40;
-  ctx.beginPath();
-  for (let x = gridSize; x < WIDTH; x += gridSize) {
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, HEIGHT);
-  }
-  for (let y = gridSize; y < HEIGHT; y += gridSize) {
-    ctx.moveTo(0, y);
-    ctx.lineTo(WIDTH, y);
-  }
-  ctx.stroke();
-
-  // Draw player placeholder
+  // Draw brass-rimmed placeholder token
   const half = player.size / 2;
-  ctx.fillStyle = player.color;
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.5)";
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = "#c9963e";
   ctx.fillRect(player.x - half, player.y - half, player.size, player.size);
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "#f2d68a";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(player.x - half + 1, player.y - half + 1, player.size - 2, player.size - 2);
+  ctx.restore();
 }
 
 // Main game loop
@@ -86,7 +81,7 @@ function gameLoop(now) {
   lastTime = now;
 
   update(dt);
-  render();
+  render(now / 1000);
 
   requestAnimationFrame(gameLoop);
 }
