@@ -17,11 +17,15 @@ function createPlayer(x, y) {
     walkPhase: 0,
     lean: 0,
     stepTimer: 0,
+    hitFlash: 0,
     dust: [],
   };
 }
 
 function updatePlayer(player, keys, dt, bounds) {
+  if (player.hitFlash > 0) {
+    player.hitFlash = Math.max(0, player.hitFlash - dt);
+  }
   // Gather raw directional input
   let ix = 0;
   let iy = 0;
@@ -135,6 +139,36 @@ function updatePlayer(player, keys, dt, bounds) {
 function moveToward(current, target, maxDelta) {
   if (Math.abs(target - current) <= maxDelta) return target;
   return current + Math.sign(target - current) * maxDelta;
+}
+
+function resolveWeightCollisions(player, weights, dt, audio = null) {
+  const playerCenterY = player.y - 22;
+  const playerRadius = 14;
+
+  for (const w of weights) {
+    const dx = player.x - w.x;
+    const dy = playerCenterY - w.y;
+    const dist = Math.hypot(dx, dy);
+    const minDist = playerRadius + w.radius;
+
+    if (dist < minDist) {
+      const nx = dist > 0.001 ? dx / dist : 0;
+      const ny = dist > 0.001 ? dy / dist : 1;
+      const overlap = minDist - dist;
+
+      // Push player cleanly outside the weight obstacle
+      player.x += nx * overlap;
+      player.y += ny * overlap;
+
+      // Apply knockback impulse & brief flash
+      player.vx = nx * 210;
+      player.vy = ny * 210;
+      if (player.hitFlash <= 0) {
+        player.hitFlash = 0.32;
+        if (audio) playCollisionSound(audio);
+      }
+    }
+  }
 }
 
 function drawPlayer(ctx, player, timeSec) {

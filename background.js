@@ -1057,42 +1057,51 @@ function initAtticBackground(width, height) {
   initDustMotes(width, height);
 }
 
-function drawAnimatedCuckooWeights(ctx, cx, cy, timeSec) {
+function getCuckooWeights(cx, cy, timeSec) {
   // Three independent weight trains with distinct moving intervals (2.6s, 4.1s, 6.3s)
-  const weights = [
+  const specs = [
     { ox: -22, period: 2.6, phase: 0.0, baseLen: 64, travel: 22 },
     { ox: 0, period: 4.1, phase: 1.4, baseLen: 72, travel: 26 },
     { ox: 22, period: 6.3, phase: 2.8, baseLen: 60, travel: 20 },
   ];
+  return specs.map((w) => {
+    const wave = 0.5 - 0.5 * Math.cos((timeSec / w.period) * Math.PI * 2 + w.phase);
+    return {
+      x: cx + w.ox,
+      y: cy + 56 + w.baseLen + wave * w.travel,
+      radius: 9,
+    };
+  });
+}
+
+function drawAnimatedCuckooWeights(ctx, cx, cy, timeSec) {
+  const weights = getCuckooWeights(cx, cy, timeSec);
 
   for (const w of weights) {
-    const wave = 0.5 - 0.5 * Math.cos((timeSec / w.period) * Math.PI * 2 + w.phase);
-    const wy = cy + 56 + w.baseLen + wave * w.travel;
-
     // Brass chain
     ctx.strokeStyle = "#6e5c42";
     ctx.lineWidth = 1.6;
     ctx.setLineDash([2, 2]);
     ctx.beginPath();
-    ctx.moveTo(cx + w.ox, cy + 56);
-    ctx.lineTo(cx + w.ox, wy);
+    ctx.moveTo(w.x, cy + 56);
+    ctx.lineTo(w.x, w.y);
     ctx.stroke();
     ctx.setLineDash([]);
 
     // Pine-cone weight
     ctx.fillStyle = "#4d2f18";
     ctx.beginPath();
-    ctx.ellipse(cx + w.ox, wy, 5.5, 11, 0, 0, Math.PI * 2);
+    ctx.ellipse(w.x, w.y, 5.5, 11, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = "#2b1709";
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.strokeStyle = "#8a5c32";
     ctx.beginPath();
-    ctx.moveTo(cx + w.ox - 4, wy - 4);
-    ctx.lineTo(cx + w.ox + 4, wy - 1);
-    ctx.moveTo(cx + w.ox - 4, wy + 2);
-    ctx.lineTo(cx + w.ox + 4, wy + 5);
+    ctx.moveTo(w.x - 4, w.y - 4);
+    ctx.lineTo(w.x + 4, w.y - 1);
+    ctx.moveTo(w.x - 4, w.y + 2);
+    ctx.lineTo(w.x + 4, w.y + 5);
     ctx.stroke();
   }
 }

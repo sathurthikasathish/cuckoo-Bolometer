@@ -180,6 +180,8 @@ function update(dt) {
       updateBolometer(b, keys, dt, allHeatSources, thermalCycle);
     }
     updatePlayer(player, keys, dt, BOUNDS);
+    const cuckooWeights = getCuckooWeights(228, 186, performance.now() / 1000);
+    resolveWeightCollisions(player, cuckooWeights, dt, gameAudio);
     updateBolometerNodes(bolometerNodes, dt, allHeatSources, player, bolometers, thermalCycle);
     updateGameState(gameState, dt, hiddenHeatSources, gameAudio);
   }

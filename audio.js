@@ -73,3 +73,7 @@ function playLoseSound(audio) {
     playTone(audio, n, 0.24, "sawtooth", 0.06, idx * 0.11);
   });
 }
+
+function playCollisionSound(audio) {
+  playTone(audio, 175, 0.11, "triangle", 0.14, 0);
+}
