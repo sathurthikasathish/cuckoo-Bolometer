@@ -196,7 +196,7 @@ function update(dt) {
   pendulumSrc.y = mainPendulum.bobY;
 
   if (gameState.status === "playing") {
-    updateHiddenHeatSources(hiddenHeatSources, dt, bolometers);
+    updateHiddenHeatSources(hiddenHeatSources, dt, bolometers, bolometerNodes);
     for (const b of bolometers) {
       updateBolometer(b, keys, dt, allHeatSources, thermalCycle);
     }

@@ -4,15 +4,15 @@
 
 function createHiddenHeatSources() {
   return [
-    makeHiddenSource("CUCKOO CORE", 228, 146, 1.35, 16),
-    makeHiddenSource("CHRONO COIL", 108, 188, 1.15, 22),
-    makeHiddenSource("AMBER VIAL", 135, 336, 1.1, 14),
-    makeHiddenSource("PINION SPARK", 588, 288, 1.2, 20),
-    makeHiddenSource("CHIME HEART", 700, 146, 1.4, 20),
+    makeHiddenSource("CUCKOO CORE", 228, 146, 1.35, 16, ["III", "I"]),
+    makeHiddenSource("CHRONO COIL", 108, 188, 1.15, 22, ["III"]),
+    makeHiddenSource("AMBER VIAL", 135, 336, 1.1, 14, ["I"]),
+    makeHiddenSource("PINION SPARK", 588, 288, 1.2, 20, ["IV", "II"]),
+    makeHiddenSource("CHIME HEART", 700, 146, 1.4, 20, ["IV"]),
   ];
 }
 
-function makeHiddenSource(name, x, y, baseIntensity, radius) {
+function makeHiddenSource(name, x, y, baseIntensity, radius, requiredNodes = []) {
   return {
     name,
     x,
@@ -20,8 +20,11 @@ function makeHiddenSource(name, x, y, baseIntensity, radius) {
     baseIntensity,
     intensity: 0,       // live intensity fed to bolometer & nodes
     radius,
+    requiredNodes,      // attic node IDs that assist triangulation
     inBeam: false,
+    beamCount: 0,       // how many sensors currently overlap this source
     beamStrength: 0,    // 0..1 alignment strength inside sensor cone
+    triangulated: false,// true when locked by 2+ beams OR beam + paired node
     reveal: 0,          // 0 = completely hidden, 1 = fully manifested
     discovered: false,  // true once locked by holding sensor on it
     flash: 0,           // 1 -> 0 discovery shockwave animation
@@ -37,11 +40,12 @@ function hiddenAngleDiff(a, b) {
   return d;
 }
 
-function updateHiddenHeatSources(sources, dt, sensors) {
+function updateHiddenHeatSources(sources, dt, sensors, nodes = []) {
   const sensorList = Array.isArray(sensors) ? sensors : [sensors];
   for (const src of sources) {
-    // 1. Check whether any active bolometer sensor cone covers this source
+    // 1. Check how many active bolometer sensor cones currently cover this source
     let bestBeam = 0;
+    let beamCount = 0;
     for (const bolometer of sensorList) {
       const dx = src.x - bolometer.x;
       const dy = src.y - bolometer.y;
@@ -53,10 +57,22 @@ function updateHiddenHeatSources(sources, dt, sensors) {
       if (dist > 10 && dist <= bolometer.range + src.radius && angleDiff <= effectiveHalfCone) {
         const align = Math.cos((angleDiff / effectiveHalfCone) * (Math.PI / 2));
         bestBeam = Math.max(bestBeam, align * align);
+        beamCount += 1;
       }
     }
 
-    if (bestBeam > 0) {
+    // Check if paired attic nodes are warm enough to assist triangulation
+    const nodeBoost =
+      nodes.length > 0 &&
+      src.requiredNodes.some((id) => {
+        const n = nodes.find((nd) => nd.id === id);
+        return n && n.heat >= 0.25;
+      });
+
+    src.beamCount = beamCount;
+    src.triangulated = beamCount >= 2 || (beamCount >= 1 && nodeBoost);
+
+    if (beamCount > 0) {
       src.inBeam = true;
       src.beamStrength = bestBeam;
     } else {
@@ -64,9 +80,10 @@ function updateHiddenHeatSources(sources, dt, sensors) {
       src.beamStrength = 0;
     }
 
-    // 2. Reveal progress: climbs smoothly while inside sensor beam
+    // 2. Reveal progress: single beam slowly probes; dual-beam or node+beam triangulation locks fast
     if (src.inBeam) {
-      const revealRate = 0.72 + src.beamStrength * 1.15;
+      const mult = src.triangulated ? 1.85 : 0.75;
+      const revealRate = (0.65 + src.beamStrength * 0.95) * mult;
       src.reveal = Math.min(1, src.reveal + revealRate * dt);
 
       // Lock discovery with a burst once reveal completes
@@ -265,7 +282,13 @@ function drawHiddenHeatSources(ctx, sources, timeSec, thermal = null) {
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = "#ffe6a8";
-      ctx.fillText(src.name, src.x, ty + 1);
+      const labelText =
+        !src.discovered && src.triangulated
+          ? `LOCKED • ${src.name}`
+          : !src.discovered && src.requiredNodes.length > 0
+            ? `${src.name}  [S1+S2 / N:${src.requiredNodes.join("+")}]`
+            : src.name;
+      ctx.fillText(labelText, src.x, ty + 1);
       ctx.restore();
     }
   }
