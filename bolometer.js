@@ -7,7 +7,7 @@ function createBolometer({
   minAngle = -Math.PI + 0.16, // ~ -171 deg (left-up)
   maxAngle = -0.16,           // ~ -9 deg (right-up)
   startAngle = -Math.PI / 2 - 0.12,
-  range = 420,
+  range = 445,
   halfCone = 0.2,             // ~11.5 deg half-angle beam cone
 } = {}) {
   return {

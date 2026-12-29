@@ -31,16 +31,22 @@ const bolometer = createBolometer({
   y: 432,
 });
 
+// Create hidden radiant heat sources revealed by sweeping the bolometer beam across them
+const hiddenHeatSources = createHiddenHeatSources();
+
 // Create two remote bolometer sensor nodes flanking the workbench
 const bolometerNodes = createBolometerNodes();
 
-// Attic radiant heat sources detected by the bolometer and sensor nodes
-const heatSources = [
+// Visible attic radiant heat sources detected by the bolometer and sensor nodes
+const baseHeatSources = [
   { name: "LAMP", x: 526, y: 98, intensity: 1.55, radius: 22 },
   { name: "CANDLE", x: 469, y: 270, intensity: 0.85, radius: 12 },
   { name: "WINDOW", x: 405, y: 175, intensity: 0.6, radius: 42 },
   { name: "PENDULUM", x: mainPendulum.bobX, y: mainPendulum.bobY, intensity: 0.65, radius: 22 },
 ];
+
+// Combined list passed to the bolometer and sensor nodes each frame
+const allHeatSources = [...baseHeatSources, ...hiddenHeatSources];
 
 // Create the clockmaker player character beside the bolometer
 const player = createPlayer(255, HEIGHT - 56);
@@ -52,6 +58,9 @@ window.addEventListener("keydown", (event) => {
   const key = event.key.toLowerCase();
   if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
     event.preventDefault();
+  }
+  if (key === "r" && !event.repeat) {
+    resetHiddenHeatSources(hiddenHeatSources);
   }
   keys.add(key);
 });
@@ -109,13 +118,14 @@ function update(dt) {
   updateMainPendulum(mainPendulum, dt);
 
   // Sync moving pendulum heat signature
-  const pendulumSrc = heatSources[3];
+  const pendulumSrc = baseHeatSources[3];
   pendulumSrc.x = mainPendulum.bobX;
   pendulumSrc.y = mainPendulum.bobY;
 
-  updateBolometer(bolometer, keys, dt, heatSources);
+  updateHiddenHeatSources(hiddenHeatSources, dt, bolometer);
+  updateBolometer(bolometer, keys, dt, allHeatSources);
   updatePlayer(player, keys, dt, BOUNDS);
-  updateBolometerNodes(bolometerNodes, dt, heatSources, player, bolometer);
+  updateBolometerNodes(bolometerNodes, dt, allHeatSources, player, bolometer);
 }
 
 function render(timeSec) {
@@ -124,6 +134,9 @@ function render(timeSec) {
 
   // Draw centerpiece swinging brass pendulum
   drawMainPendulum(ctx, mainPendulum);
+
+  // Draw hidden heat sources as they are revealed by the sensor
+  drawHiddenHeatSources(ctx, hiddenHeatSources, timeSec);
 
   // Draw the two remote bolometer sensor nodes behind the player
   drawBolometerNodes(ctx, bolometerNodes, timeSec);
@@ -134,8 +147,9 @@ function render(timeSec) {
   // Draw radiant heat sensor, thermal detection beam, and top-left analog gauge
   drawBolometer(ctx, bolometer, timeSec);
 
-  // Draw compact top-right dual-node telemetry plaque
+  // Draw compact top-right dual-node telemetry plaque and workbench discovery counter
   drawBolometerNodesHUD(ctx, bolometerNodes);
+  drawHiddenSourcesCounter(ctx, hiddenHeatSources, timeSec);
 }
 
 // Main game loop
