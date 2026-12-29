@@ -7,6 +7,17 @@ const HEIGHT = canvas.height;
 // Pre-render static vintage attic background
 initAtticBackground(WIDTH, HEIGHT);
 
+// Playable attic boundaries (relative to player's feet center)
+const BOUNDS = {
+  minX: 44,
+  maxX: WIDTH - 44,
+  minY: 112,
+  maxY: HEIGHT - 48,
+};
+
+// Create the clockmaker player character
+const player = createPlayer(WIDTH / 2, HEIGHT - 76);
+
 // Input state
 const keys = new Set();
 
@@ -22,55 +33,21 @@ window.addEventListener("keyup", (event) => {
   keys.delete(event.key.toLowerCase());
 });
 
-// Starter player token styled to match the vintage brass attic palette
-const player = {
-  x: WIDTH / 2,
-  y: HEIGHT - 84,
-  size: 26,
-  speed: 240, // pixels per second
-};
+// Clear stuck keys when tab/window loses focus
+window.addEventListener("blur", () => {
+  keys.clear();
+});
 
 function update(dt) {
-  let dx = 0;
-  let dy = 0;
-
-  if (keys.has("arrowleft") || keys.has("a")) dx -= 1;
-  if (keys.has("arrowright") || keys.has("d")) dx += 1;
-  if (keys.has("arrowup") || keys.has("w")) dy -= 1;
-  if (keys.has("arrowdown") || keys.has("s")) dy += 1;
-
-  // Normalize diagonal movement
-  if (dx !== 0 && dy !== 0) {
-    const inv = 1 / Math.SQRT2;
-    dx *= inv;
-    dy *= inv;
-  }
-
-  player.x += dx * player.speed * dt;
-  player.y += dy * player.speed * dt;
-
-  // Keep player inside canvas bounds
-  const half = player.size / 2;
-  player.x = Math.max(half, Math.min(WIDTH - half, player.x));
-  player.y = Math.max(half, Math.min(HEIGHT - half, player.y));
+  updatePlayer(player, keys, dt, BOUNDS);
 }
 
 function render(timeSec) {
   // Draw animated vintage clockmaker attic background
   drawAtticBackground(ctx, timeSec);
 
-  // Draw brass-rimmed placeholder token
-  const half = player.size / 2;
-  ctx.save();
-  ctx.shadowColor = "rgba(0, 0, 0, 0.5)";
-  ctx.shadowBlur = 8;
-  ctx.fillStyle = "#c9963e";
-  ctx.fillRect(player.x - half, player.y - half, player.size, player.size);
-  ctx.shadowBlur = 0;
-  ctx.strokeStyle = "#f2d68a";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(player.x - half + 1, player.y - half + 1, player.size - 2, player.size - 2);
-  ctx.restore();
+  // Draw animated player character
+  drawPlayer(ctx, player, timeSec);
 }
 
 // Main game loop
