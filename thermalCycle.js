@@ -3,9 +3,9 @@
 // and contraction (shorter faster pendulum, tighter sharper cone, cooler tint).
 
 function createThermalCycle({
-  minTempC = 14,
-  maxTempC = 38,
-  period = 14, // seconds per full cool -> hot -> cool cycle
+  minTempC = 10,
+  maxTempC = 44,
+  period = 10.5, // faster, more challenging cool -> hot -> cool cycle
 } = {}) {
   return {
     minTempC,
@@ -34,8 +34,8 @@ function updateThermalCycle(cycle, dt) {
   cycle.tempC = cycle.baseTempC + cycle.normalized * halfSpan;
   cycle.expansionScale = 1 + cycle.normalized * 0.085;
 
-  if (Math.abs(cycle.normalized) > 0.88) {
-    cycle.phaseLabel = cycle.normalized > 0 ? "PEAK HEAT" : "MIN COOL";
+  if (Math.abs(cycle.normalized) > 0.72) {
+    cycle.phaseLabel = cycle.normalized > 0 ? "PEAK HEAT!" : "MIN COOL!";
   } else {
     cycle.phaseLabel = cycle.rate >= 0 ? "EXPAND ▲" : "CONTRACT ▼";
   }

@@ -17,9 +17,9 @@ const BOUNDS = {
 
 // Create the attic temperature expansion & contraction cycle
 const thermalCycle = createThermalCycle({
-  minTempC: 14,
-  maxTempC: 38,
-  period: 14,
+  minTempC: 10,
+  maxTempC: 44,
+  period: 10.5,
 });
 
 // Create multiple swinging attic pendulums at different speeds
@@ -200,7 +200,7 @@ function update(dt) {
     for (const b of bolometers) {
       updateBolometer(b, keys, dt, allHeatSources, thermalCycle);
     }
-    updatePlayer(player, keys, dt, BOUNDS);
+    updatePlayer(player, keys, dt, BOUNDS, thermalCycle);
     const cuckooWeights = getCuckooWeights(228, 186, performance.now() / 1000);
     resolveWeightCollisions(player, cuckooWeights, dt, gameAudio);
     updateBolometerNodes(bolometerNodes, dt, allHeatSources, player, bolometers, thermalCycle);

@@ -22,10 +22,18 @@ function createPlayer(x, y) {
   };
 }
 
-function updatePlayer(player, keys, dt, bounds) {
+function updatePlayer(player, keys, dt, bounds, thermal = null) {
   if (player.hitFlash > 0) {
     player.hitFlash = Math.max(0, player.hitFlash - dt);
   }
+  const speedMod = thermal
+    ? thermal.normalized <= -0.72
+      ? 0.85
+      : thermal.normalized >= 0.72
+        ? 1.08
+        : 1
+    : 1;
+  const effectiveMaxSpeed = player.maxSpeed * speedMod;
   // Gather raw directional input
   let ix = 0;
   let iy = 0;
@@ -42,7 +50,7 @@ function updatePlayer(player, keys, dt, bounds) {
   }
 
   // Smooth X velocity
-  const targetVx = ix * player.maxSpeed;
+  const targetVx = ix * effectiveMaxSpeed;
   if (ix !== 0) {
     const reversingX = player.vx !== 0 && Math.sign(player.vx) !== Math.sign(ix);
     const rateX = player.accel * (reversingX ? player.turnBoost : 1);
@@ -52,7 +60,7 @@ function updatePlayer(player, keys, dt, bounds) {
   }
 
   // Smooth Y velocity
-  const targetVy = iy * player.maxSpeed;
+  const targetVy = iy * effectiveMaxSpeed;
   if (iy !== 0) {
     const reversingY = player.vy !== 0 && Math.sign(player.vy) !== Math.sign(iy);
     const rateY = player.accel * (reversingY ? player.turnBoost : 1);
@@ -63,8 +71,8 @@ function updatePlayer(player, keys, dt, bounds) {
 
   // Clamp total velocity magnitude so corners don't overshoot maxSpeed
   const speed = Math.hypot(player.vx, player.vy);
-  if (speed > player.maxSpeed) {
-    const scale = player.maxSpeed / speed;
+  if (speed > effectiveMaxSpeed) {
+    const scale = effectiveMaxSpeed / speed;
     player.vx *= scale;
     player.vy *= scale;
   }

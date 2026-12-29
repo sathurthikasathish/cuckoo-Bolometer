@@ -46,10 +46,14 @@ function normalizeAngleDiff(a, b) {
 }
 
 function updateBolometer(bolo, keys, dt, heatSources, thermal = null) {
-  // Thermal expansion/contraction gently widens or sharpens the sensor cone
+  // Challenging thermal expansion/contraction:
+  // Peak heat widens & adds slight mirage wobble; deep cool contracts range & narrows cone
   const tn = thermal ? thermal.normalized : 0;
-  bolo.range = bolo.baseRange + tn * 32;
-  bolo.halfCone = bolo.baseHalfCone + tn * 0.035;
+  bolo.range = bolo.baseRange + tn * 55;
+  bolo.halfCone = bolo.baseHalfCone + tn * 0.055;
+  if (tn > 0.72) {
+    bolo.angle += Math.sin(performance.now() * 0.018) * 0.0025;
+  }
 
   // 1. Rotation input using this sensor's assigned keys
   let rotInput = 0;
