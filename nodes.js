@@ -18,6 +18,20 @@ function createBolometerNodes() {
       y: 414,
       detectionRadius: 265,
     }),
+    makeBolometerNode({
+      id: "III",
+      label: "NODE III",
+      x: 116,
+      y: 268,
+      detectionRadius: 245,
+    }),
+    makeBolometerNode({
+      id: "IV",
+      label: "NODE IV",
+      x: 610,
+      y: 268,
+      detectionRadius: 245,
+    }),
   ];
 }
 
@@ -144,27 +158,28 @@ function updateBolometerNodes(nodes, dt, heatSources, player, mainBolometer, the
 }
 
 function drawBolometerNodes(ctx, nodes, timeSec) {
-  // Subtle triangulation bridge line when BOTH nodes detect active heat simultaneously
-  if (nodes.length >= 2) {
-    const a = nodes[0];
-    const b = nodes[1];
-    const bothWarm = a.heat >= 0.32 && b.heat >= 0.32;
-    if (bothWarm) {
-      const linkStrength = Math.min(1, (Math.min(a.heat, b.heat) - 0.32) / 0.45);
-      ctx.save();
-      ctx.globalCompositeOperation = "screen";
-      const midX = (a.x + b.x) / 2;
-      const midY = Math.min(a.y, b.y) - 34 - Math.sin(timeSec * 4) * 4;
-      ctx.strokeStyle = `rgba(255, ${Math.round(196 - linkStrength * 68)}, 92, ${0.18 + linkStrength * 0.36})`;
-      ctx.lineWidth = 1.4 + linkStrength * 1.2;
-      ctx.setLineDash([6, 6]);
-      ctx.lineDashOffset = -timeSec * 28;
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y - 26);
-      ctx.quadraticCurveTo(midX, midY, b.x, b.y - 26);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
+  // Subtle triangulation bridge lines between any pair of nodes detecting active heat
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      const a = nodes[i];
+      const b = nodes[j];
+      if (a.heat >= 0.32 && b.heat >= 0.32) {
+        const linkStrength = Math.min(1, (Math.min(a.heat, b.heat) - 0.32) / 0.45);
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+        const midX = (a.x + b.x) / 2;
+        const midY = (a.y + b.y) / 2 - 28 - Math.sin(timeSec * 4 + i + j) * 4;
+        ctx.strokeStyle = `rgba(255, ${Math.round(196 - linkStrength * 68)}, 92, ${0.14 + linkStrength * 0.28})`;
+        ctx.lineWidth = 1.2 + linkStrength * 1.1;
+        ctx.setLineDash([6, 6]);
+        ctx.lineDashOffset = -timeSec * 28;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y - 26);
+        ctx.quadraticCurveTo(midX, midY, b.x, b.y - 26);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
     }
   }
 
@@ -377,12 +392,12 @@ function drawSingleBolometerNode(ctx, node, timeSec) {
   ctx.restore();
 }
 
-// Compact top-right vintage brass telemetry panel summarizing both nodes
+// Compact top-right vintage brass telemetry panel summarizing all 4 nodes in a 2x2 grid
 function drawBolometerNodesHUD(ctx, nodes) {
-  const x = 626;
-  const y = 16;
-  const w = 158;
-  const h = 50;
+  const x = 608;
+  const y = 14;
+  const w = 176;
+  const h = 54;
 
   ctx.save();
   // Drop shadow
@@ -415,41 +430,35 @@ function drawBolometerNodesHUD(ctx, nodes) {
 
   for (let i = 0; i < nodes.length; i++) {
     const n = nodes[i];
-    const rowY = y + 17 + i * 20;
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    const cellX = x + 12 + col * 82;
+    const rowY = y + 20 + row * 21;
 
-    // Status dot
     const dotColor =
       n.status === "HOT" ? "#ff5c38" : n.status === "WARM" ? "#ffbe4f" : "#6ec2ab";
     ctx.fillStyle = dotColor;
     ctx.beginPath();
-    ctx.arc(x + 15, rowY - 3, 3.2, 0, Math.PI * 2);
+    ctx.arc(cellX, rowY - 3, 2.8, 0, Math.PI * 2);
     ctx.fill();
 
-    // Label
     ctx.fillStyle = "#ebd8b7";
-    ctx.font = "bold 8.5px Georgia, serif";
+    ctx.font = "bold 8px Georgia, serif";
     ctx.textAlign = "left";
-    ctx.fillText(n.label, x + 23, rowY);
+    ctx.fillText(n.id, cellX + 6, rowY);
 
-    // Heat bar track
-    const barX = x + 64;
-    const barW = 54;
+    const barX = cellX + 22;
+    const barW = 26;
     const barY = rowY - 7;
     ctx.fillStyle = "#140b06";
-    ctx.fillRect(barX, barY, barW, 7);
-    ctx.strokeStyle = "#6e4e20";
-    ctx.lineWidth = 0.8;
-    ctx.strokeRect(barX, barY, barW, 7);
-
-    // Heat bar fill
+    ctx.fillRect(barX, barY, barW, 6);
     ctx.fillStyle = dotColor;
-    ctx.fillRect(barX + 1, barY + 1, Math.max(0, (barW - 2) * n.heat), 5);
+    ctx.fillRect(barX + 1, barY + 1, Math.max(0, (barW - 2) * n.heat), 4);
 
-    // Numeric temperature readout
     ctx.fillStyle = n.status === "HOT" ? "#ff9878" : "#f0d494";
-    ctx.font = "bold 8.5px Georgia, serif";
+    ctx.font = "bold 8px Georgia, serif";
     ctx.textAlign = "right";
-    ctx.fillText(`${n.temperatureC}°C`, x + w - 10, rowY);
+    ctx.fillText(`${n.temperatureC}°`, cellX + 74, rowY);
   }
 
   ctx.restore();

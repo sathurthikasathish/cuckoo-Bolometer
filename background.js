@@ -1069,6 +1069,17 @@ function initAtticBackground(width, height) {
   // 9. Hanging brass pendant lamp
   drawHangingLampStatic(ctx, 526, 92);
 
+  // 9b. Copper conduit pipes linking the 4-node attic sensor array
+  ctx.strokeStyle = "#8a5c2a";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(116, 268);
+  ctx.lineTo(148, 268);
+  ctx.lineTo(148, 414);
+  ctx.moveTo(610, 268);
+  ctx.lineTo(612, 414);
+  ctx.stroke();
+
   // 10. Foreground workbench edge
   drawWorkbench(ctx, width, height);
 
