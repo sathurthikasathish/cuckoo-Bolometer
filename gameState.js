@@ -179,10 +179,11 @@ function drawScoreTimerHUD(ctx, state, timeSec) {
   ctx.restore();
 }
 
-function drawEndOverlay(ctx, state, width, height) {
+function drawEndOverlay(ctx, state, width, height, timeSec = 0) {
   if (state.status === "playing") return;
 
   const isWin = state.status === "won";
+  const pulse = 0.72 + Math.sin(timeSec * 4.5) * 0.28;
 
   ctx.save();
   // Dimmed backdrop
@@ -250,7 +251,7 @@ function drawEndOverlay(ctx, state, width, height) {
 
   // Action prompt
   ctx.font = "bold 12px Georgia, serif";
-  ctx.fillStyle = "#c99a42";
+  ctx.fillStyle = `rgba(242, 208, 128, ${pulse})`;
   const promptText = isWin
     ? state.level === 1
       ? "Press R or Click for Level 2"

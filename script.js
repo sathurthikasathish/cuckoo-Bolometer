@@ -108,6 +108,10 @@ function advanceOrRestartLevel() {
   resetHiddenHeatSources(hiddenHeatSources);
   resetGameState(gameState, nextLevel);
   thermalCycle.omega = (Math.PI * 2) / (nextLevel >= 2 ? 8.5 : 10.5);
+  player.vx = 0;
+  player.vy = 0;
+  player.hitFlash = 0;
+  player.dust.length = 0;
   for (const b of bolometers) {
     b.peakReading = 0;
     b.targetAngle = null;
@@ -241,8 +245,8 @@ function render(timeSec) {
   drawScoreTimerHUD(ctx, gameState, timeSec);
   drawHiddenSourcesCounter(ctx, hiddenHeatSources, timeSec);
 
-  // Draw Level 1 Win / Lose overlay when round ends
-  drawEndOverlay(ctx, gameState, WIDTH, HEIGHT);
+  // Draw Level 1 / Level 2 Win or Game Over overlay when round ends
+  drawEndOverlay(ctx, gameState, WIDTH, HEIGHT, timeSec);
 }
 
 // Main game loop
