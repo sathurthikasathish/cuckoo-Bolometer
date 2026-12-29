@@ -55,6 +55,9 @@ const baseHeatSources = [
 // Combined list passed to the bolometer and sensor nodes each frame
 const allHeatSources = [...baseHeatSources, ...hiddenHeatSources];
 
+// Create Level 1 audio synthesizer
+const gameAudio = createGameAudio();
+
 // Create Level 1 game state (score, 60s timer, win/lose conditions)
 const gameState = createGameState({
   level: 1,
@@ -68,6 +71,7 @@ const player = createPlayer(255, HEIGHT - 56);
 const keys = new Set();
 
 window.addEventListener("keydown", (event) => {
+  unlockAudio(gameAudio);
   const key = event.key.toLowerCase();
   if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
     event.preventDefault();
@@ -76,6 +80,12 @@ window.addEventListener("keydown", (event) => {
     resetHiddenHeatSources(hiddenHeatSources);
     resetGameState(gameState);
     bolometer.peakReading = 0;
+    bolometer.targetAngle = null;
+    bolometer.angularVelocity = 0;
+    gameAudio.lastWarningSec = -1;
+  }
+  if (key === "m" && !event.repeat) {
+    toggleMute(gameAudio);
   }
   if (key === "t" && !event.repeat) {
     thermalCycle.paused = !thermalCycle.paused;
@@ -87,9 +97,10 @@ window.addEventListener("keyup", (event) => {
   keys.delete(event.key.toLowerCase());
 });
 
-// Clear stuck keys when tab/window loses focus
+// Clear stuck keys and drag state when tab/window loses focus
 window.addEventListener("blur", () => {
   keys.clear();
+  isDraggingBolometer = false;
 });
 
 // Optional pointer drag & wheel controls for rotating the bolometer
@@ -104,10 +115,14 @@ function getCanvasPointerPos(event) {
 }
 
 canvas.addEventListener("pointerdown", (event) => {
+  unlockAudio(gameAudio);
   if (gameState.status !== "playing") {
     resetHiddenHeatSources(hiddenHeatSources);
     resetGameState(gameState);
     bolometer.peakReading = 0;
+    bolometer.targetAngle = null;
+    bolometer.angularVelocity = 0;
+    gameAudio.lastWarningSec = -1;
     return;
   }
   isDraggingBolometer = true;
@@ -142,6 +157,13 @@ function update(dt) {
   updateThermalCycle(thermalCycle, dt);
   updateMainPendulum(mainPendulum, dt, thermalCycle);
 
+  // Play subtle escapement tick-tock as pendulum crosses center
+  const sign = mainPendulum.angle >= 0 ? 1 : -1;
+  if (gameAudio.lastPendulumSign !== 0 && sign !== gameAudio.lastPendulumSign) {
+    playTickTock(gameAudio, sign > 0);
+  }
+  gameAudio.lastPendulumSign = sign;
+
   // Sync moving pendulum heat signature
   const pendulumSrc = baseHeatSources[3];
   pendulumSrc.x = mainPendulum.bobX;
@@ -152,7 +174,7 @@ function update(dt) {
     updateBolometer(bolometer, keys, dt, allHeatSources, thermalCycle);
     updatePlayer(player, keys, dt, BOUNDS);
     updateBolometerNodes(bolometerNodes, dt, allHeatSources, player, bolometer, thermalCycle);
-    updateGameState(gameState, dt, hiddenHeatSources);
+    updateGameState(gameState, dt, hiddenHeatSources, gameAudio);
   }
 }
 

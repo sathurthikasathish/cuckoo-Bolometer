@@ -18,6 +18,7 @@ function createGameState({
     foundCount: 0,
     totalCount: 5,
     prevDiscovered: new Set(),
+    scorePop: 0, // 1 -> 0 brief HUD pop animation on score gain
   };
 }
 
@@ -28,9 +29,13 @@ function resetGameState(state) {
   state.status = "playing";
   state.foundCount = 0;
   state.prevDiscovered.clear();
+  state.scorePop = 0;
 }
 
-function updateGameState(state, dt, hiddenSources) {
+function updateGameState(state, dt, hiddenSources, audio = null) {
+  if (state.scorePop > 0) {
+    state.scorePop = Math.max(0, state.scorePop - dt * 3.5);
+  }
   if (state.status !== "playing") return;
 
   // Award points for newly discovered hidden heat sources
@@ -41,6 +46,8 @@ function updateGameState(state, dt, hiddenSources) {
       if (!state.prevDiscovered.has(src.name)) {
         state.prevDiscovered.add(src.name);
         state.score += state.pointsPerDiscovery;
+        state.scorePop = 1;
+        if (audio) playDiscoveryChime(audio, found);
       }
     }
   }
@@ -51,14 +58,24 @@ function updateGameState(state, dt, hiddenSources) {
   if (found >= hiddenSources.length) {
     state.timeBonus = Math.ceil(state.timeLeft) * state.timeBonusPerSec;
     state.score += state.timeBonus;
+    state.scorePop = 1;
     state.status = "won";
+    if (audio) playWinFanfare(audio);
     return;
   }
 
   // Countdown timer
   state.timeLeft = Math.max(0, state.timeLeft - dt);
+  if (audio && state.timeLeft > 0 && state.timeLeft <= 5) {
+    const sec = Math.ceil(state.timeLeft);
+    if (sec !== audio.lastWarningSec) {
+      audio.lastWarningSec = sec;
+      playWarningTick(audio);
+    }
+  }
   if (state.timeLeft <= 0) {
     state.status = "lost";
+    if (audio) playLoseSound(audio);
   }
 }
 
@@ -94,7 +111,7 @@ function drawScoreTimerHUD(ctx, state, timeSec) {
   ctx.fillText(`LVL ${state.level}`, x + 12, y + 17);
 
   ctx.textAlign = "right";
-  ctx.fillStyle = "#ebd8b7";
+  ctx.fillStyle = state.scorePop > 0.1 ? "#ffe28a" : "#ebd8b7";
   ctx.fillText(`SCORE  ${String(state.score).padStart(4, "0")}`, x + w - 12, y + 17);
 
   // Bottom row: Countdown Timer
