@@ -1,0 +1,176 @@
+// Level 1 game state: score, countdown timer HUD, win/lose conditions, and restart.
+
+function createGameState({
+  level = 1,
+  timeLimit = 60,
+  pointsPerDiscovery = 200,
+  timeBonusPerSec = 15,
+} = {}) {
+  return {
+    level,
+    timeLimit,
+    timeLeft: timeLimit,
+    score: 0,
+    timeBonus: 0,
+    pointsPerDiscovery,
+    timeBonusPerSec,
+    status: "playing", // "playing" | "won" | "lost"
+    foundCount: 0,
+    totalCount: 5,
+    prevDiscovered: new Set(),
+  };
+}
+
+function resetGameState(state) {
+  state.timeLeft = state.timeLimit;
+  state.score = 0;
+  state.timeBonus = 0;
+  state.status = "playing";
+  state.foundCount = 0;
+  state.prevDiscovered.clear();
+}
+
+function updateGameState(state, dt, hiddenSources) {
+  if (state.status !== "playing") return;
+
+  // Award points for newly discovered hidden heat sources
+  let found = 0;
+  for (const src of hiddenSources) {
+    if (src.discovered) {
+      found += 1;
+      if (!state.prevDiscovered.has(src.name)) {
+        state.prevDiscovered.add(src.name);
+        state.score += state.pointsPerDiscovery;
+      }
+    }
+  }
+  state.foundCount = found;
+  state.totalCount = hiddenSources.length;
+
+  // Win condition: all hidden heat sources found before time expires
+  if (found >= hiddenSources.length) {
+    state.timeBonus = Math.ceil(state.timeLeft) * state.timeBonusPerSec;
+    state.score += state.timeBonus;
+    state.status = "won";
+    return;
+  }
+
+  // Countdown timer
+  state.timeLeft = Math.max(0, state.timeLeft - dt);
+  if (state.timeLeft <= 0) {
+    state.status = "lost";
+  }
+}
+
+function drawScoreTimerHUD(ctx, state, timeSec) {
+  const x = 132;
+  const y = 16;
+  const w = 166;
+  const h = 44;
+
+  const lowTime = state.status === "playing" && state.timeLeft <= 10;
+  const pulse = lowTime ? 0.65 + Math.sin(timeSec * 9) * 0.35 : 1;
+
+  ctx.save();
+  // Drop shadow
+  ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+  ctx.beginPath();
+  ctx.roundRect(x + 2, y + 3, w, h, 6);
+  ctx.fill();
+
+  // Dark walnut plaque with brass border
+  ctx.fillStyle = "rgba(32, 19, 12, 0.9)";
+  ctx.strokeStyle = lowTime ? `rgba(255, 92, 56, ${pulse})` : "#b88a3d";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  // Top row: Level & Score
+  ctx.font = "bold 9px Georgia, serif";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#e6c072";
+  ctx.fillText(`LVL ${state.level}`, x + 12, y + 17);
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#ebd8b7";
+  ctx.fillText(`SCORE  ${String(state.score).padStart(4, "0")}`, x + w - 12, y + 17);
+
+  // Bottom row: Countdown Timer
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#a8906d";
+  ctx.fillText("TIME", x + 12, y + 34);
+
+  ctx.textAlign = "right";
+  ctx.font = "bold 11px Georgia, serif";
+  ctx.fillStyle = lowTime ? `rgba(255, 118, 82, ${pulse})` : "#ffe28a";
+  ctx.fillText(`${state.timeLeft.toFixed(1)}s`, x + w - 12, y + 34);
+
+  ctx.restore();
+}
+
+function drawEndOverlay(ctx, state, width, height) {
+  if (state.status === "playing") return;
+
+  const isWin = state.status === "won";
+
+  ctx.save();
+  // Dimmed backdrop
+  ctx.fillStyle = "rgba(10, 5, 2, 0.68)";
+  ctx.fillRect(0, 0, width, height);
+
+  const w = 340;
+  const h = 196;
+  const x = width / 2 - w / 2;
+  const y = height / 2 - h / 2;
+
+  // Plaque shadow
+  ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
+  ctx.beginPath();
+  ctx.roundRect(x + 4, y + 6, w, h, 10);
+  ctx.fill();
+
+  // Walnut & brass modal
+  ctx.fillStyle = "#24150d";
+  ctx.strokeStyle = isWin ? "#f2cf78" : "#d95b38";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  // Title
+  ctx.textAlign = "center";
+  ctx.font = "bold 20px Georgia, serif";
+  ctx.fillStyle = isWin ? "#ffe28a" : "#ff8d6b";
+  ctx.fillText(isWin ? "LEVEL 1 COMPLETE!" : "TIME'S UP!", width / 2, y + 42);
+
+  // Summary stats
+  ctx.font = "13px Georgia, serif";
+  ctx.fillStyle = "#ebd8b7";
+  ctx.fillText(
+    `Anomalies Found: ${state.foundCount} / ${state.totalCount}`,
+    width / 2,
+    y + 76
+  );
+
+  if (isWin) {
+    ctx.fillText(
+      `Time Bonus: +${state.timeBonus}  (${Math.ceil(state.timeLeft)}s left)`,
+      width / 2,
+      y + 100
+    );
+  }
+
+  ctx.font = "bold 16px Georgia, serif";
+  ctx.fillStyle = "#f5d78c";
+  ctx.fillText(`Final Score: ${state.score}`, width / 2, y + (isWin ? 130 : 112));
+
+  // Restart prompt
+  ctx.font = "bold 12px Georgia, serif";
+  ctx.fillStyle = "#c99a42";
+  ctx.fillText("Press R or Click to Play Again", width / 2, y + 168);
+
+  ctx.restore();
+}

@@ -55,6 +55,12 @@ const baseHeatSources = [
 // Combined list passed to the bolometer and sensor nodes each frame
 const allHeatSources = [...baseHeatSources, ...hiddenHeatSources];
 
+// Create Level 1 game state (score, 60s timer, win/lose conditions)
+const gameState = createGameState({
+  level: 1,
+  timeLimit: 60,
+});
+
 // Create the clockmaker player character beside the bolometer
 const player = createPlayer(255, HEIGHT - 56);
 
@@ -68,6 +74,8 @@ window.addEventListener("keydown", (event) => {
   }
   if (key === "r" && !event.repeat) {
     resetHiddenHeatSources(hiddenHeatSources);
+    resetGameState(gameState);
+    bolometer.peakReading = 0;
   }
   if (key === "t" && !event.repeat) {
     thermalCycle.paused = !thermalCycle.paused;
@@ -96,6 +104,12 @@ function getCanvasPointerPos(event) {
 }
 
 canvas.addEventListener("pointerdown", (event) => {
+  if (gameState.status !== "playing") {
+    resetHiddenHeatSources(hiddenHeatSources);
+    resetGameState(gameState);
+    bolometer.peakReading = 0;
+    return;
+  }
   isDraggingBolometer = true;
   const pos = getCanvasPointerPos(event);
   aimBolometerAt(bolometer, pos.x, pos.y);
@@ -133,10 +147,13 @@ function update(dt) {
   pendulumSrc.x = mainPendulum.bobX;
   pendulumSrc.y = mainPendulum.bobY;
 
-  updateHiddenHeatSources(hiddenHeatSources, dt, bolometer);
-  updateBolometer(bolometer, keys, dt, allHeatSources, thermalCycle);
-  updatePlayer(player, keys, dt, BOUNDS);
-  updateBolometerNodes(bolometerNodes, dt, allHeatSources, player, bolometer, thermalCycle);
+  if (gameState.status === "playing") {
+    updateHiddenHeatSources(hiddenHeatSources, dt, bolometer);
+    updateBolometer(bolometer, keys, dt, allHeatSources, thermalCycle);
+    updatePlayer(player, keys, dt, BOUNDS);
+    updateBolometerNodes(bolometerNodes, dt, allHeatSources, player, bolometer, thermalCycle);
+    updateGameState(gameState, dt, hiddenHeatSources);
+  }
 }
 
 function render(timeSec) {
@@ -162,9 +179,13 @@ function render(timeSec) {
   drawThermalAtmosphere(ctx, thermalCycle, timeSec, WIDTH, HEIGHT);
   drawThermalThermometer(ctx, thermalCycle);
 
-  // Draw compact top-right dual-node telemetry plaque and workbench discovery counter
+  // Draw compact top-right dual-node telemetry plaque, score/timer HUD, and workbench counter
   drawBolometerNodesHUD(ctx, bolometerNodes);
+  drawScoreTimerHUD(ctx, gameState, timeSec);
   drawHiddenSourcesCounter(ctx, hiddenHeatSources, timeSec);
+
+  // Draw Level 1 Win / Lose overlay when round ends
+  drawEndOverlay(ctx, gameState, WIDTH, HEIGHT);
 }
 
 // Main game loop
