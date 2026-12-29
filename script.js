@@ -22,15 +22,34 @@ const thermalCycle = createThermalCycle({
   period: 14,
 });
 
-// Create the centerpiece swinging attic pendulum aligned beneath the ridge beam
-const mainPendulum = createMainPendulum({
-  pivotX: 405,
-  pivotY: 16,
-  length: 198,
-  bobRadius: 24,
-  maxAngle: 0.46,
-  period: 2.2,
-});
+// Create multiple swinging attic pendulums at different speeds
+const pendulums = [
+  createMainPendulum({
+    pivotX: 320,
+    pivotY: 16,
+    length: 148,
+    bobRadius: 17,
+    maxAngle: 0.42,
+    period: 1.5, // fast
+  }),
+  createMainPendulum({
+    pivotX: 405,
+    pivotY: 16,
+    length: 198,
+    bobRadius: 24,
+    maxAngle: 0.46,
+    period: 2.2, // medium
+  }),
+  createMainPendulum({
+    pivotX: 490,
+    pivotY: 16,
+    length: 166,
+    bobRadius: 19,
+    maxAngle: 0.38,
+    period: 3.1, // slow
+  }),
+];
+const mainPendulum = pendulums[1];
 
 // Create two independently controllable radiant heat sensors on the workbench
 const bolometers = [
@@ -160,9 +179,11 @@ window.addEventListener("pointerup", () => {
 
 function update(dt) {
   updateThermalCycle(thermalCycle, dt);
-  updateMainPendulum(mainPendulum, dt, thermalCycle);
+  for (const p of pendulums) {
+    updateMainPendulum(p, dt, thermalCycle);
+  }
 
-  // Play subtle escapement tick-tock as pendulum crosses center
+  // Play subtle escapement tick-tock as centerpiece pendulum crosses center
   const sign = mainPendulum.angle >= 0 ? 1 : -1;
   if (gameAudio.lastPendulumSign !== 0 && sign !== gameAudio.lastPendulumSign) {
     playTickTock(gameAudio, sign > 0);
@@ -191,8 +212,10 @@ function render(timeSec) {
   // Draw animated vintage clockmaker attic background
   drawAtticBackground(ctx, timeSec);
 
-  // Draw centerpiece swinging brass pendulum
-  drawMainPendulum(ctx, mainPendulum);
+  // Draw swinging brass pendulums
+  for (const p of pendulums) {
+    drawMainPendulum(ctx, p);
+  }
 
   // Draw hidden heat sources as they are revealed by the sensor
   drawHiddenHeatSources(ctx, hiddenHeatSources, timeSec, thermalCycle);
