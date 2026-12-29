@@ -103,6 +103,19 @@ const player = createPlayer(255, HEIGHT - 56);
 // Input state
 const keys = new Set();
 
+function advanceOrRestartLevel() {
+  const nextLevel = gameState.status === "won" && gameState.level === 1 ? 2 : 1;
+  resetHiddenHeatSources(hiddenHeatSources);
+  resetGameState(gameState, nextLevel);
+  thermalCycle.omega = (Math.PI * 2) / (nextLevel >= 2 ? 8.5 : 10.5);
+  for (const b of bolometers) {
+    b.peakReading = 0;
+    b.targetAngle = null;
+    b.angularVelocity = 0;
+  }
+  gameAudio.lastWarningSec = -1;
+}
+
 window.addEventListener("keydown", (event) => {
   unlockAudio(gameAudio);
   const key = event.key.toLowerCase();
@@ -110,14 +123,7 @@ window.addEventListener("keydown", (event) => {
     event.preventDefault();
   }
   if (key === "r" && !event.repeat) {
-    resetHiddenHeatSources(hiddenHeatSources);
-    resetGameState(gameState);
-    for (const b of bolometers) {
-      b.peakReading = 0;
-      b.targetAngle = null;
-      b.angularVelocity = 0;
-    }
-    gameAudio.lastWarningSec = -1;
+    advanceOrRestartLevel();
   }
   if (key === "m" && !event.repeat) {
     toggleMute(gameAudio);
@@ -152,14 +158,7 @@ function getCanvasPointerPos(event) {
 canvas.addEventListener("pointerdown", (event) => {
   unlockAudio(gameAudio);
   if (gameState.status !== "playing") {
-    resetHiddenHeatSources(hiddenHeatSources);
-    resetGameState(gameState);
-    for (const b of bolometers) {
-      b.peakReading = 0;
-      b.targetAngle = null;
-      b.angularVelocity = 0;
-    }
-    gameAudio.lastWarningSec = -1;
+    advanceOrRestartLevel();
     return;
   }
   const pos = getCanvasPointerPos(event);

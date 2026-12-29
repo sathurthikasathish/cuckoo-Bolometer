@@ -26,9 +26,13 @@ function createGameState({
   };
 }
 
-function resetGameState(state) {
+function resetGameState(state, nextLevel = state.level) {
+  state.level = nextLevel;
+  state.timeLimit = nextLevel >= 2 ? 45 : 60;
   state.timeLeft = state.timeLimit;
-  state.score = 0;
+  if (nextLevel === 1) {
+    state.score = 0;
+  }
   state.timeBonus = 0;
   state.combo = 0;
   state.comboTimer = 0;
@@ -209,7 +213,19 @@ function drawEndOverlay(ctx, state, width, height) {
   ctx.textAlign = "center";
   ctx.font = "bold 20px Georgia, serif";
   ctx.fillStyle = isWin ? "#ffe28a" : "#ff8d6b";
-  ctx.fillText(isWin ? "LEVEL 1 COMPLETE!" : "TIME'S UP!", width / 2, y + 42);
+  const titleText = isWin
+    ? state.level >= 2
+      ? "LEVEL 2 VICTORY!"
+      : "LEVEL 1 COMPLETE!"
+    : "GAME OVER";
+  ctx.fillText(titleText, width / 2, y + 42);
+
+  // Subtitle on game over
+  if (!isWin) {
+    ctx.font = "11px Georgia, serif";
+    ctx.fillStyle = "#d9a282";
+    ctx.fillText(`Level ${state.level} — Time's Up`, width / 2, y + 58);
+  }
 
   // Summary stats
   ctx.font = "13px Georgia, serif";
@@ -217,25 +233,30 @@ function drawEndOverlay(ctx, state, width, height) {
   ctx.fillText(
     `Anomalies Found: ${state.foundCount} / ${state.totalCount}`,
     width / 2,
-    y + 76
+    y + 78
   );
 
   if (isWin) {
     ctx.fillText(
       `Time Bonus: +${state.timeBonus}  (${Math.ceil(state.timeLeft)}s left)`,
       width / 2,
-      y + 100
+      y + 102
     );
   }
 
   ctx.font = "bold 16px Georgia, serif";
   ctx.fillStyle = "#f5d78c";
-  ctx.fillText(`Final Score: ${state.score}`, width / 2, y + (isWin ? 130 : 112));
+  ctx.fillText(`Final Score: ${state.score}`, width / 2, y + (isWin ? 132 : 114));
 
-  // Restart prompt
+  // Action prompt
   ctx.font = "bold 12px Georgia, serif";
   ctx.fillStyle = "#c99a42";
-  ctx.fillText("Press R or Click to Play Again", width / 2, y + 168);
+  const promptText = isWin
+    ? state.level === 1
+      ? "Press R or Click for Level 2"
+      : "Press R or Click to Play Again"
+    : "Press R or Click to Restart";
+  ctx.fillText(promptText, width / 2, y + 168);
 
   ctx.restore();
 }
