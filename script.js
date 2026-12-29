@@ -25,8 +25,22 @@ const mainPendulum = createMainPendulum({
   period: 2.2,
 });
 
-// Create the clockmaker player character
-const player = createPlayer(WIDTH / 2, HEIGHT - 76);
+// Create the vintage brass radiant heat sensor (bolometer) mounted on the workbench
+const bolometer = createBolometer({
+  x: 405,
+  y: 432,
+});
+
+// Attic radiant heat sources detected by the bolometer
+const heatSources = [
+  { name: "LAMP", x: 526, y: 98, intensity: 1.55, radius: 22 },
+  { name: "CANDLE", x: 469, y: 270, intensity: 0.85, radius: 12 },
+  { name: "WINDOW", x: 405, y: 175, intensity: 0.6, radius: 42 },
+  { name: "PENDULUM", x: mainPendulum.bobX, y: mainPendulum.bobY, intensity: 0.65, radius: 22 },
+];
+
+// Create the clockmaker player character beside the bolometer
+const player = createPlayer(255, HEIGHT - 56);
 
 // Input state
 const keys = new Set();
@@ -48,8 +62,55 @@ window.addEventListener("blur", () => {
   keys.clear();
 });
 
+// Optional pointer drag & wheel controls for rotating the bolometer
+let isDraggingBolometer = false;
+
+function getCanvasPointerPos(event) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: ((event.clientX - rect.left) / rect.width) * WIDTH,
+    y: ((event.clientY - rect.top) / rect.height) * HEIGHT,
+  };
+}
+
+canvas.addEventListener("pointerdown", (event) => {
+  isDraggingBolometer = true;
+  const pos = getCanvasPointerPos(event);
+  aimBolometerAt(bolometer, pos.x, pos.y);
+});
+
+window.addEventListener("pointermove", (event) => {
+  if (!isDraggingBolometer) return;
+  const pos = getCanvasPointerPos(event);
+  aimBolometerAt(bolometer, pos.x, pos.y);
+});
+
+window.addEventListener("pointerup", () => {
+  isDraggingBolometer = false;
+});
+
+canvas.addEventListener(
+  "wheel",
+  (event) => {
+    event.preventDefault();
+    const delta = Math.sign(event.deltaY) * 0.06;
+    bolometer.targetAngle = Math.max(
+      bolometer.minAngle,
+      Math.min(bolometer.maxAngle, (bolometer.targetAngle ?? bolometer.angle) + delta)
+    );
+  },
+  { passive: false }
+);
+
 function update(dt) {
   updateMainPendulum(mainPendulum, dt);
+
+  // Sync moving pendulum heat signature
+  const pendulumSrc = heatSources[3];
+  pendulumSrc.x = mainPendulum.bobX;
+  pendulumSrc.y = mainPendulum.bobY;
+
+  updateBolometer(bolometer, keys, dt, heatSources);
   updatePlayer(player, keys, dt, BOUNDS);
 }
 
@@ -62,6 +123,9 @@ function render(timeSec) {
 
   // Draw animated player character
   drawPlayer(ctx, player, timeSec);
+
+  // Draw radiant heat sensor, thermal detection beam, and top-left analog gauge
+  drawBolometer(ctx, bolometer, timeSec);
 }
 
 // Main game loop

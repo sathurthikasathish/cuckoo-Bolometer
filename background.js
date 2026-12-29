@@ -1143,6 +1143,28 @@ function drawAtticBackground(ctx, timeSec) {
   ctx.arc(526, 134, 210, 0, Math.PI * 2);
   ctx.fill();
 
+  // Live flickering candle flame on the center shelf (x = 469, wax top y = 276)
+  const cFlicker = Math.sin(timeSec * 11.2) * 0.9 + Math.sin(timeSec * 17.7) * 0.5;
+  const candleGlow = ctx.createRadialGradient(469, 270, 2, 469, 270, 42);
+  candleGlow.addColorStop(0, "rgba(255, 212, 122, 0.55)");
+  candleGlow.addColorStop(0.45, "rgba(242, 148, 56, 0.18)");
+  candleGlow.addColorStop(1, "rgba(242, 128, 36, 0)");
+  ctx.fillStyle = candleGlow;
+  ctx.beginPath();
+  ctx.arc(469, 270, 42, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#ffae3b";
+  ctx.beginPath();
+  ctx.moveTo(469 + cFlicker * 0.6, 261);
+  ctx.quadraticCurveTo(474, 270, 469, 276);
+  ctx.quadraticCurveTo(464, 270, 469 + cFlicker * 0.6, 261);
+  ctx.fill();
+  ctx.fillStyle = "#fff1b8";
+  ctx.beginPath();
+  ctx.ellipse(469, 271.5, 1.8, 3.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
   // Floating golden dust motes
   for (const mote of DUST_MOTES) {
     const mx = (mote.x + timeSec * mote.vx) % width;
